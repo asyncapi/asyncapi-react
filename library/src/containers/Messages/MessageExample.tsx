@@ -92,7 +92,7 @@ export const Example: React.FunctionComponent<ExampleProps> = ({
                 )}
                 <div className="mt-1">
                   <JSONSnippet
-              serialize
+                    serialize
                     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
                     snippet={MessageHelpers.sanitizeExample(example.example)}
                   />
@@ -103,7 +103,7 @@ export const Example: React.FunctionComponent<ExampleProps> = ({
         ) : (
           <div className="mt-4">
             <JSONSnippet
-                    serialize
+              serialize
               // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
               snippet={MessageHelpers.generateExample(schema.json())}
             />
