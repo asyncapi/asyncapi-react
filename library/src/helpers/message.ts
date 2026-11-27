@@ -9,7 +9,8 @@ export class MessageHelpers {
   static generateExample(schema: any, options: any = {}) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument
-      return this.sanitizeExample(sample(schema, options)) || '';
+      const example = this.sanitizeExample(sample(schema, options));
+      return example === undefined ? '' : example;
     } catch (e) {
       return '';
     }
