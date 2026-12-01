@@ -804,12 +804,8 @@ export class SchemaHelpers {
       };
     }
     if (typeof value !== 'object') {
-      let stringValue: unknown = value;
-      if (typeof value === 'number' || typeof value === 'boolean') {
-        stringValue = value.toString();
-      } else if (typeof value === 'bigint' || typeof value === 'symbol') {
-        stringValue = value.toString();
-      }
+      const stringValue =
+        typeof value === 'string' ? value : value.toString();
       return {
         type: 'string',
         const: stringValue,
