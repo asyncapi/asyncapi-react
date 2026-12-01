@@ -12,8 +12,7 @@ import {
 } from '../../components';
 import { Href } from '../../components/Href';
 import { useConfig, useSpec } from '../../contexts';
-import { CommonHelpers } from '../../helpers/no-parser';
-import { SchemaHelpers } from '../../helpers/no-parser';
+import { CommonHelpers, SchemaHelpers } from '../../helpers/no-parser';
 import { EXTERAL_DOCUMENTATION_TEXT } from '../../constants';
 import { PayloadType, PluginSlot } from '../../types';
 import { ServersList } from './ServersList';

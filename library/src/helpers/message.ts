@@ -3,8 +3,6 @@ import { sample } from 'openapi-sampler';
 import { MessageExample } from '../types';
 import type { SchemaLike } from './schema-no-parser';
 
-// Structural interface for a single message example. The `has*` predicates are optional
-// because older message models only expose the value accessors.
 export interface MessageExampleLike {
   hasPayload?(): boolean;
   payload?(): unknown;
@@ -14,7 +12,7 @@ export interface MessageExampleLike {
   summary(): string | undefined;
 }
 
-// Structural interface covering all message methods used by Message.tsx and MessageHelpers
+// covers all message methods used by Message.tsx and MessageHelpers
 export interface MessageLike {
   id?(): string | undefined;
   title?(): string | undefined;
@@ -22,32 +20,23 @@ export interface MessageLike {
   description?(): string | undefined;
   hasDescription?(): boolean;
   contentType?(): string | undefined;
-  correlationId?():
-    | {
-        location(): string | undefined;
-        hasDescription(): boolean;
-        description(): string | undefined;
-      }
-    | undefined;
+  correlationId?(): {
+    location(): string | undefined;
+    hasDescription(): boolean;
+    description(): string | undefined;
+  } | undefined;
   externalDocs?(): { url(): string } | undefined;
   payload(): SchemaLike | undefined;
   headers(): SchemaLike | undefined;
   bindings?(): { length: number; all(): unknown[] };
-  tags?(): {
-    length: number;
-    all(): {
-      name(): string;
-      description(): string | undefined;
-      externalDocs(): { url(): string } | undefined;
-    }[];
-  };
-  examples(): {
-    all(): MessageExampleLike[];
-  };
+  tags?(): { length: number; all(): Array<{ name(): string; description(): string | undefined; externalDocs(): { url(): string } | undefined }> };
+  examples(): { all(): MessageExampleLike[] };
 }
 
-// `hasPayload`/`hasHeaders` are optional. When a model omits the predicate, presence is
-// inferred from the value accessor; an explicit `true`/`false` always wins.
+/**
+ * If a model exposes a presence predicate, it takes precedence. Older models may
+ * expose only the value accessor, so infer presence from a non-undefined value.
+ */
 function declaresPart(declared: boolean | undefined, value: unknown): boolean {
   return declared ?? value !== undefined;
 }
@@ -84,10 +73,16 @@ export class MessageHelpers {
     return schema;
   }
 
-  static getPayloadExamples(msg: MessageLike): MessageExample[] | undefined {
+  static getPayloadExamples(
+    msg: MessageLike,
+  ): MessageExample[] | undefined {
     const examples = msg.examples().all();
 
-    if (examples.some((e) => declaresPart(e.hasPayload?.(), e.payload?.()))) {
+    if (
+      examples.some((e) =>
+        declaresPart(e.hasPayload?.(), e.payload?.()),
+      )
+    ) {
       const messageExamples = examples
         .flatMap((e) => {
           const payload = e.payload?.();
@@ -119,9 +114,15 @@ export class MessageHelpers {
     return undefined;
   }
 
-  static getHeadersExamples(msg: MessageLike): MessageExample[] | undefined {
+  static getHeadersExamples(
+    msg: MessageLike,
+  ): MessageExample[] | undefined {
     const examples = msg.examples().all();
-    if (examples.some((e) => declaresPart(e.hasHeaders?.(), e.headers?.()))) {
+    if (
+      examples.some((e) =>
+        declaresPart(e.hasHeaders?.(), e.headers?.()),
+      )
+    ) {
       const messageExamples = examples
         .flatMap((e) => {
           const headers = e.headers?.();

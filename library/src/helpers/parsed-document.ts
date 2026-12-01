@@ -43,6 +43,10 @@ export interface TagLike {
 
 type RawObject = Record<string, unknown>;
 
+function stringValue(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 class ModelCollection<T> {
   private readonly items: T[];
 
@@ -107,7 +111,7 @@ class TagModel {
   constructor(private readonly raw: RawObject) {}
 
   name(): string {
-    return String(this.raw.name ?? '');
+    return stringValue(this.raw.name);
   }
 
   json(): unknown {
@@ -383,11 +387,11 @@ class ServerModel extends SecurableModel {
     const pathname = rawPathname.startsWith('/')
       ? rawPathname.substring(1)
       : rawPathname;
-    return `${String(raw.protocol ?? '')}://${normalizedHost}${pathname}`;
+    return `${stringValue(raw.protocol)}://${normalizedHost}${pathname}`;
   }
 
   protocol(): string {
-    return String(this.rawObject().protocol ?? '');
+    return stringValue(this.rawObject().protocol);
   }
 
   protocolVersion(): string | undefined {
@@ -509,7 +513,7 @@ class SecuritySchemeModel extends GenericModel {
   }
 
   type(): string {
-    return String(this.rawObject().type ?? '');
+    return stringValue(this.rawObject().type);
   }
 
   name(): string | undefined {
@@ -976,11 +980,11 @@ class OperationModel extends SecurableModel {
 
 class InfoModel extends GenericModel {
   title(): string {
-    return String(this.rawObject().title ?? '');
+    return stringValue(this.rawObject().title);
   }
 
   version(): string {
-    return String(this.rawObject().version ?? '');
+    return stringValue(this.rawObject().version);
   }
 
   description(): string | undefined {
@@ -1017,7 +1021,7 @@ class InfoModel extends GenericModel {
 
 class AsyncApiDocumentModel extends GenericModel {
   version(): string {
-    return String(this.rawObject().asyncapi ?? '');
+    return stringValue(this.rawObject().asyncapi);
   }
 
   defaultContentType(): string | undefined {

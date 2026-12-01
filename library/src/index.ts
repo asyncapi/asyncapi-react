@@ -1,7 +1,7 @@
 import AsyncApiComponent from './containers/AsyncApi/AsyncApi';
 import React from 'react';
 import AsyncApiComponentWPBase from './containers/AsyncApi/Standalone';
-import { SpecificationHelpers } from './helpers';
+import { SpecificationHelpers, hljs } from './helpers';
 
 export type { AsyncApiProps } from './containers/AsyncApi/AsyncApi';
 
@@ -46,8 +46,6 @@ export type {
   InfoSlotContext,
 } from './types';
 export type { ExtensionComponentProps } from './types-parser';
-
-import { hljs } from './helpers';
 
 export { AsyncApiComponentWP, hljs };
 export default AsyncApiComponent;

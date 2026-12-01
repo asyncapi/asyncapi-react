@@ -8,6 +8,8 @@ interface ConditionsProps {
 }
 
 export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
+  const thenSchema = schema.then?.();
+
   return (
     <div className={`space-y-2 bg-blue-100 border rounded rounded-tl-none p-4`}>
       {schema.oneOf()?.length && (
@@ -91,8 +93,8 @@ export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
       {schema.if() && (
         <div className="">
           <Schema schema={schema.if()} schemaName="If schema adheres to:" />
-          {schema.then() && (
-            <Schema schema={schema.then()} schemaName="Then must adhere to:" />
+          {thenSchema && (
+            <Schema schema={thenSchema} schemaName="Then must adhere to:" />
           )}
           {schema.else() && (
             <Schema schema={schema.else()} schemaName="Otherwise:" />

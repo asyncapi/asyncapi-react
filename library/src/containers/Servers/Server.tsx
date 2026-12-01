@@ -5,8 +5,7 @@ import { Security } from './Security';
 import { Markdown, Schema, Bindings, Tags, Extensions } from '../../components';
 
 import { useConfig } from '../../contexts';
-import { CommonHelpers } from '../../helpers/no-parser';
-import { SchemaHelpers } from '../../helpers/no-parser';
+import { CommonHelpers, SchemaHelpers } from '../../helpers/no-parser';
 
 interface Props {
   serverName: string;

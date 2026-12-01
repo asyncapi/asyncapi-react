@@ -248,8 +248,8 @@ describe('parsed document helpers', () => {
   test('does not normalize unsupported input', () => {
     expect(isParsedDocument('asyncapi: 2.0.0')).toBe(false);
     expect(getParsedDocument('asyncapi: 2.0.0')).toBeUndefined();
-    expect(getParsedDocument({ url: 'https://example.com/asyncapi.yml' })).toBe(
-      undefined,
-    );
+    expect(
+      getParsedDocument({ url: 'https://example.com/asyncapi.yml' }),
+    ).toBeUndefined();
   });
 });

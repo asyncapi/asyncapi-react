@@ -1,4 +1,4 @@
-const jsonSchemaTypes = [
+const jsonSchemaTypes = new Set([
   'string',
   'number',
   'integer',
@@ -6,7 +6,7 @@ const jsonSchemaTypes = [
   'array',
   'object',
   'null',
-];
+]);
 
 export enum SchemaCustomTypes {
   // for `true` and `{}` schemas
@@ -149,7 +149,7 @@ export interface SchemaLike {
   propertyNames(): SchemaLike | undefined;
   contains(): SchemaLike | undefined;
   if(): SchemaLike | undefined;
-  then(): SchemaLike | undefined;
+  then?(): SchemaLike | undefined;
   else(): SchemaLike | undefined;
   dependencies(): Record<string, unknown> | undefined;
   externalDocs():
@@ -219,8 +219,12 @@ export class JsonSchemaModel implements SchemaLike {
   type(): string | string[] | undefined {
     const t = this.rawSchema().type;
     if (t === undefined || t === null) return undefined;
-    if (Array.isArray(t)) return t.map(String);
-    return String(t);
+    if (Array.isArray(t)) {
+      return t.every((item): item is string => typeof item === 'string')
+        ? t
+        : undefined;
+    }
+    return typeof t === 'string' ? t : undefined;
   }
 
   title(): string | undefined {
@@ -408,11 +412,6 @@ export class JsonSchemaModel implements SchemaLike {
     return value === undefined ? undefined : this.childSchema(value);
   }
 
-  then(): JsonSchemaModel | undefined {
-    const value = this.rawSchema().then;
-    return value === undefined ? undefined : this.childSchema(value);
-  }
-
   else(): JsonSchemaModel | undefined {
     const value = this.rawSchema().else;
     return value === undefined ? undefined : this.childSchema(value);
@@ -464,9 +463,11 @@ export class JsonSchemaModel implements SchemaLike {
 
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export class SchemaHelpers {
-  static extRenderAdditionalInfo = 'x-schema-private-render-additional-info';
-  static extRawValue = 'x-schema-private-raw-value';
-  static extParameterLocation = 'x-schema-private-parameter-location';
+  public static readonly extRenderAdditionalInfo =
+    'x-schema-private-render-additional-info';
+  public static readonly extRawValue = 'x-schema-private-raw-value';
+  public static readonly extParameterLocation =
+    'x-schema-private-parameter-location';
 
   static toSchemaType(schema: SchemaLike): string {
     if (!schema || typeof schema.json !== 'function') {
@@ -614,7 +615,7 @@ export class SchemaHelpers {
     const nestedSchemas = [
       schema.not(),
       schema.if(),
-      schema.then(),
+      schema.then?.(),
       schema.else(),
       schema.items(),
       schema.additionalItems(),
@@ -804,7 +805,11 @@ export class SchemaHelpers {
     }
     if (typeof value !== 'object') {
       const stringValue =
-        typeof (value as { toString?: unknown }).toString === 'function'
+        typeof value === 'string' ||
+        typeof value === 'number' ||
+        typeof value === 'boolean' ||
+        typeof value === 'bigint' ||
+        typeof value === 'symbol'
           ? String(value)
           : value;
       return {
@@ -860,7 +865,7 @@ export class SchemaHelpers {
 
     const type = value.type;
     if (typeof type === 'string') {
-      return jsonSchemaTypes.includes(type);
+      return jsonSchemaTypes.has(type);
     }
     if (Array.isArray(type)) {
       // a valid array-valued `type` lists only known JSON Schema types
@@ -868,7 +873,7 @@ export class SchemaHelpers {
         type.length > 0 &&
         type.every(
           (entry) =>
-            typeof entry === 'string' && jsonSchemaTypes.includes(entry),
+            typeof entry === 'string' && jsonSchemaTypes.has(entry),
         )
       );
     }
@@ -1075,7 +1080,7 @@ export class SchemaHelpers {
         schema.propertyNames() ||
         schema.contains() ||
         schema.if() ||
-        schema.then() ||
+        schema.then?.() ||
         schema.else() ||
         this.getDependentSchemaModels(schema)
       )
