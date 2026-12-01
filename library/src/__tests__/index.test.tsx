@@ -5,6 +5,7 @@
 /* eslint-disable sonarjs/no-duplicate-string */
 
 import React from 'react';
+import '@testing-library/jest-dom';
 import { render, waitFor } from '@testing-library/react';
 import AsyncApiComponent, { ExtensionComponentProps } from '..';
 import adoaKafka from './docs/v3/adeo-kafka-request-reply.json';
@@ -24,6 +25,7 @@ jest.mock('use-resize-observer', () => ({
   })),
 }));
 jest.setTimeout(10000);
+const RENDER_WAIT_OPTIONS = { timeout: 5000 };
 
 describe('AsyncAPI component', () => {
   describe('should work with v3', () => {
@@ -39,63 +41,77 @@ describe('AsyncAPI component', () => {
       };
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
-      );
+      await waitFor(() => {
+        const intro = result.container.querySelector('#introduction');
+        expect(intro).toBeInTheDocument();
+        expect(intro?.textContent).toContain('Kraken Websockets API');
+      }, RENDER_WAIT_OPTIONS);
     });
 
     test('and adeo kafka request reply example', async () => {
       const schema = adoaKafka;
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
-      );
+      await waitFor(() => {
+        const intro = result.container.querySelector('#introduction');
+        expect(intro).toBeInTheDocument();
+        expect(intro?.textContent).toContain(adoaKafka.info.title);
+      }, RENDER_WAIT_OPTIONS);
     });
 
     test('and kraken message filtering example', async () => {
       const schema = krakenMessageFilter;
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
-      );
+      await waitFor(() => {
+        const intro = result.container.querySelector('#introduction');
+        expect(intro).toBeInTheDocument();
+        expect(intro?.textContent).toContain(krakenMessageFilter.info.title);
+      }, RENDER_WAIT_OPTIONS);
     });
 
     test('and kraken multiple channels example', async () => {
       const schema = krakenMultipleChannels;
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
-      );
+      await waitFor(() => {
+        const intro = result.container.querySelector('#introduction');
+        expect(intro).toBeInTheDocument();
+        expect(intro?.textContent).toContain(krakenMultipleChannels.info.title);
+      }, RENDER_WAIT_OPTIONS);
     });
 
     test('and streetlight kafka example', async () => {
       const schema = streetlightsKafka;
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
-      );
+      await waitFor(() => {
+        const intro = result.container.querySelector('#introduction');
+        expect(intro).toBeInTheDocument();
+        expect(intro?.textContent).toContain(streetlightsKafka.info.title);
+      }, RENDER_WAIT_OPTIONS);
     });
 
     test('and streetlight mqtt example', async () => {
       const schema = streetlightsMqtt;
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
-      );
+      await waitFor(() => {
+        const intro = result.container.querySelector('#introduction');
+        expect(intro).toBeInTheDocument();
+        expect(intro?.textContent).toContain(streetlightsMqtt.info.title);
+      }, RENDER_WAIT_OPTIONS);
     });
 
     test('and streetlight websocket gemini example', async () => {
       const schema = websocketGemini;
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
-      );
+      await waitFor(() => {
+        const intro = result.container.querySelector('#introduction');
+        expect(intro).toBeInTheDocument();
+        expect(intro?.textContent).toContain(websocketGemini.info.title);
+      }, RENDER_WAIT_OPTIONS);
     });
   });
   test('should work with simple v2', async () => {
@@ -111,9 +127,11 @@ describe('AsyncAPI component', () => {
     };
     const result = render(<AsyncApiComponent schema={schema} />);
 
-    await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).toBeDefined(),
-    );
+    await waitFor(() => {
+      const intro = result.container.querySelector('#introduction');
+      expect(intro).toBeInTheDocument();
+      expect(intro?.textContent).toContain('Kraken Websockets API');
+    }, RENDER_WAIT_OPTIONS);
   });
   test('should work with complex v2', async () => {
     const schema = {
@@ -154,9 +172,11 @@ describe('AsyncAPI component', () => {
     };
     const result = render(<AsyncApiComponent schema={schema} />);
 
-    await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).toBeDefined(),
-    );
+    await waitFor(() => {
+      const intro = result.container.querySelector('#introduction');
+      expect(intro).toBeInTheDocument();
+      expect(intro?.textContent).toContain('Example AsyncAPI');
+    }, RENDER_WAIT_OPTIONS);
   });
 
   test('should work with all options', async () => {
@@ -213,9 +233,11 @@ describe('AsyncAPI component', () => {
       />,
     );
 
-    await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).toBeDefined(),
-    );
+    await waitFor(() => {
+      const intro = result.container.querySelector('#introduction');
+      expect(intro).toBeInTheDocument();
+      expect(intro?.textContent).toContain('Example AsyncAPI');
+    }, RENDER_WAIT_OPTIONS);
   });
 
   test('should work with custom extensions', async () => {
@@ -263,9 +285,29 @@ describe('AsyncAPI component', () => {
     );
 
     await waitFor(() => {
-      expect(result.container.querySelector('#introduction')).toBeDefined();
-      expect(result.container.querySelector('#custom-extension')).toBeDefined();
-    });
+      expect(
+        result.container.querySelector('#introduction'),
+      ).toBeInTheDocument();
+      const customExt = result.container.querySelector('#custom-extension');
+      expect(customExt).toBeInTheDocument();
+      expect(customExt?.textContent).toBe('Custom extension value');
+    }, RENDER_WAIT_OPTIONS);
+  });
+
+  test('should not render introduction for an invalid schema', async () => {
+    const result = render(
+      <AsyncApiComponent
+        schema={{ asyncapi: '3.0.0' }}
+        config={{ show: { errors: true } }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(result.container.textContent).toMatch(/error/i);
+      expect(
+        result.container.querySelector('#introduction'),
+      ).not.toBeInTheDocument();
+    }, RENDER_WAIT_OPTIONS);
   });
 
   test('should work with plugin registration', async () => {
@@ -308,11 +350,13 @@ describe('AsyncAPI component', () => {
     );
 
     await waitFor(() => {
-      expect(result.container.querySelector('#introduction')).toBeDefined();
+      expect(
+        result.container.querySelector('#introduction'),
+      ).toBeInTheDocument();
       const pluginComponent = result.getByTestId('plugin-component');
-      expect(pluginComponent).toBeDefined();
+      expect(pluginComponent).toBeInTheDocument();
       expect(pluginComponent.textContent).toContain('Test Plugin Rendered');
-    });
+    }, RENDER_WAIT_OPTIONS);
   });
 
   test('should uninstall plugins when the component unmounts', async () => {
@@ -349,7 +393,7 @@ describe('AsyncAPI component', () => {
     );
 
     await waitFor(() => {
-      expect(result.getByTestId('teardown-slot')).toBeDefined();
+      expect(result.getByTestId('teardown-slot')).toBeInTheDocument();
     });
 
     result.unmount();
