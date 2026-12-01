@@ -20,16 +20,25 @@ export interface MessageLike {
   description?(): string | undefined;
   hasDescription?(): boolean;
   contentType?(): string | undefined;
-  correlationId?(): {
-    location(): string | undefined;
-    hasDescription(): boolean;
-    description(): string | undefined;
-  } | undefined;
+  correlationId?():
+    | {
+        location(): string | undefined;
+        hasDescription(): boolean;
+        description(): string | undefined;
+      }
+    | undefined;
   externalDocs?(): { url(): string } | undefined;
   payload(): SchemaLike | undefined;
   headers(): SchemaLike | undefined;
   bindings?(): { length: number; all(): unknown[] };
-  tags?(): { length: number; all(): Array<{ name(): string; description(): string | undefined; externalDocs(): { url(): string } | undefined }> };
+  tags?(): {
+    length: number;
+    all(): {
+      name(): string;
+      description(): string | undefined;
+      externalDocs(): { url(): string } | undefined;
+    }[];
+  };
   examples(): { all(): MessageExampleLike[] };
 }
 
@@ -73,16 +82,10 @@ export class MessageHelpers {
     return schema;
   }
 
-  static getPayloadExamples(
-    msg: MessageLike,
-  ): MessageExample[] | undefined {
+  static getPayloadExamples(msg: MessageLike): MessageExample[] | undefined {
     const examples = msg.examples().all();
 
-    if (
-      examples.some((e) =>
-        declaresPart(e.hasPayload?.(), e.payload?.()),
-      )
-    ) {
+    if (examples.some((e) => declaresPart(e.hasPayload?.(), e.payload?.()))) {
       const messageExamples = examples
         .flatMap((e) => {
           const payload = e.payload?.();
@@ -114,15 +117,9 @@ export class MessageHelpers {
     return undefined;
   }
 
-  static getHeadersExamples(
-    msg: MessageLike,
-  ): MessageExample[] | undefined {
+  static getHeadersExamples(msg: MessageLike): MessageExample[] | undefined {
     const examples = msg.examples().all();
-    if (
-      examples.some((e) =>
-        declaresPart(e.hasHeaders?.(), e.headers?.()),
-      )
-    ) {
+    if (examples.some((e) => declaresPart(e.hasHeaders?.(), e.headers?.()))) {
       const messageExamples = examples
         .flatMap((e) => {
           const headers = e.headers?.();

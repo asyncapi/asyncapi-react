@@ -804,14 +804,12 @@ export class SchemaHelpers {
       };
     }
     if (typeof value !== 'object') {
-      const stringValue =
-        typeof value === 'string' ||
-        typeof value === 'number' ||
-        typeof value === 'boolean' ||
-        typeof value === 'bigint' ||
-        typeof value === 'symbol'
-          ? String(value)
-          : value;
+      let stringValue: unknown = value;
+      if (typeof value === 'number' || typeof value === 'boolean') {
+        stringValue = value.toString();
+      } else if (typeof value === 'bigint' || typeof value === 'symbol') {
+        stringValue = value.toString();
+      }
       return {
         type: 'string',
         const: stringValue,
@@ -872,8 +870,7 @@ export class SchemaHelpers {
       return (
         type.length > 0 &&
         type.every(
-          (entry) =>
-            typeof entry === 'string' && jsonSchemaTypes.has(entry),
+          (entry) => typeof entry === 'string' && jsonSchemaTypes.has(entry),
         )
       );
     }
