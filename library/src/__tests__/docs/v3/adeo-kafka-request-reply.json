@@ -79,9 +79,7 @@
           "replicas": 3,
           "partitions": 3,
           "topicConfiguration": {
-            "cleanup.policy": [
-              "delete"
-            ],
+            "cleanup.policy": ["delete"],
             "retention.ms": 604800000
           }
         }
@@ -587,19 +585,11 @@
     "parameters": {
       "Env": {
         "description": "Adeo Kafka Environement for messages publications.",
-        "enum": [
-          "dev",
-          "sit",
-          "uat1",
-          "preprod",
-          "prod"
-        ]
+        "enum": ["dev", "sit", "uat1", "preprod", "prod"]
       },
       "Version": {
         "description": "the topic version you want to use",
-        "examples": [
-          "V1"
-        ],
+        "examples": ["V1"],
         "default": "V1"
       }
     },

@@ -27,6 +27,57 @@ jest.mock('use-resize-observer', () => ({
 jest.setTimeout(10000);
 const RENDER_WAIT_OPTIONS = { timeout: 5000 };
 
+const COMPLEX_V2_SCHEMA = {
+  asyncapi: '2.0.0',
+  info: {
+    title: 'Example AsyncAPI',
+    version: '0.1.0',
+  },
+  servers: {
+    'example-server': {
+      url: 'test.example.org',
+      protocol: 'mqtt',
+    },
+  },
+  channels: {
+    'example-channel': {
+      subscribe: {
+        message: {
+          payload: {
+            type: 'object',
+            properties: {
+              exampleField: {
+                type: 'string',
+              },
+              exampleNumber: {
+                type: 'number',
+              },
+              exampleDate: {
+                type: 'string',
+                format: 'date-time',
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+async function waitForIntroduction(
+  container: HTMLElement,
+  expectedTitle: string,
+): Promise<string> {
+  let introText = '';
+  await waitFor(() => {
+    const intro = container.querySelector('#introduction');
+    expect(intro).toBeInTheDocument();
+    expect(intro?.textContent).toContain(expectedTitle);
+    introText = intro?.textContent ?? '';
+  }, RENDER_WAIT_OPTIONS);
+  return introText;
+}
+
 describe('AsyncAPI component', () => {
   describe('should work with v3', () => {
     test('should work with minimal v3', async () => {
@@ -41,77 +92,28 @@ describe('AsyncAPI component', () => {
       };
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() => {
-        const intro = result.container.querySelector('#introduction');
-        expect(intro).toBeInTheDocument();
-        expect(intro?.textContent).toContain('Kraken Websockets API');
-      }, RENDER_WAIT_OPTIONS);
+      const introText = await waitForIntroduction(
+        result.container,
+        'Kraken Websockets API',
+      );
+      expect(introText).toContain('Kraken Websockets API');
     });
 
-    test('and adeo kafka request reply example', async () => {
-      const schema = adoaKafka;
+    test.each([
+      ['and adeo kafka request reply example', adoaKafka],
+      ['and kraken message filtering example', krakenMessageFilter],
+      ['and kraken multiple channels example', krakenMultipleChannels],
+      ['and streetlight kafka example', streetlightsKafka],
+      ['and streetlight mqtt example', streetlightsMqtt],
+      ['and streetlight websocket gemini example', websocketGemini],
+    ])('%s', async (_label, schema) => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
-      await waitFor(() => {
-        const intro = result.container.querySelector('#introduction');
-        expect(intro).toBeInTheDocument();
-        expect(intro?.textContent).toContain(adoaKafka.info.title);
-      }, RENDER_WAIT_OPTIONS);
-    });
-
-    test('and kraken message filtering example', async () => {
-      const schema = krakenMessageFilter;
-      const result = render(<AsyncApiComponent schema={schema} />);
-
-      await waitFor(() => {
-        const intro = result.container.querySelector('#introduction');
-        expect(intro).toBeInTheDocument();
-        expect(intro?.textContent).toContain(krakenMessageFilter.info.title);
-      }, RENDER_WAIT_OPTIONS);
-    });
-
-    test('and kraken multiple channels example', async () => {
-      const schema = krakenMultipleChannels;
-      const result = render(<AsyncApiComponent schema={schema} />);
-
-      await waitFor(() => {
-        const intro = result.container.querySelector('#introduction');
-        expect(intro).toBeInTheDocument();
-        expect(intro?.textContent).toContain(krakenMultipleChannels.info.title);
-      }, RENDER_WAIT_OPTIONS);
-    });
-
-    test('and streetlight kafka example', async () => {
-      const schema = streetlightsKafka;
-      const result = render(<AsyncApiComponent schema={schema} />);
-
-      await waitFor(() => {
-        const intro = result.container.querySelector('#introduction');
-        expect(intro).toBeInTheDocument();
-        expect(intro?.textContent).toContain(streetlightsKafka.info.title);
-      }, RENDER_WAIT_OPTIONS);
-    });
-
-    test('and streetlight mqtt example', async () => {
-      const schema = streetlightsMqtt;
-      const result = render(<AsyncApiComponent schema={schema} />);
-
-      await waitFor(() => {
-        const intro = result.container.querySelector('#introduction');
-        expect(intro).toBeInTheDocument();
-        expect(intro?.textContent).toContain(streetlightsMqtt.info.title);
-      }, RENDER_WAIT_OPTIONS);
-    });
-
-    test('and streetlight websocket gemini example', async () => {
-      const schema = websocketGemini;
-      const result = render(<AsyncApiComponent schema={schema} />);
-
-      await waitFor(() => {
-        const intro = result.container.querySelector('#introduction');
-        expect(intro).toBeInTheDocument();
-        expect(intro?.textContent).toContain(websocketGemini.info.title);
-      }, RENDER_WAIT_OPTIONS);
+      const introText = await waitForIntroduction(
+        result.container,
+        schema.info.title,
+      );
+      expect(introText).toContain(schema.info.title);
     });
   });
   test('should work with simple v2', async () => {
@@ -127,98 +129,26 @@ describe('AsyncAPI component', () => {
     };
     const result = render(<AsyncApiComponent schema={schema} />);
 
-    await waitFor(() => {
-      const intro = result.container.querySelector('#introduction');
-      expect(intro).toBeInTheDocument();
-      expect(intro?.textContent).toContain('Kraken Websockets API');
-    }, RENDER_WAIT_OPTIONS);
+    const introText = await waitForIntroduction(
+      result.container,
+      'Kraken Websockets API',
+    );
+    expect(introText).toContain('Kraken Websockets API');
   });
   test('should work with complex v2', async () => {
-    const schema = {
-      asyncapi: '2.0.0',
-      info: {
-        title: 'Example AsyncAPI',
-        version: '0.1.0',
-      },
-      servers: {
-        'example-server': {
-          url: 'test.example.org',
-          protocol: 'mqtt',
-        },
-      },
-      channels: {
-        'example-channel': {
-          subscribe: {
-            message: {
-              payload: {
-                type: 'object',
-                properties: {
-                  exampleField: {
-                    type: 'string',
-                  },
-                  exampleNumber: {
-                    type: 'number',
-                  },
-                  exampleDate: {
-                    type: 'string',
-                    format: 'date-time',
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    };
-    const result = render(<AsyncApiComponent schema={schema} />);
+    const result = render(<AsyncApiComponent schema={COMPLEX_V2_SCHEMA} />);
 
-    await waitFor(() => {
-      const intro = result.container.querySelector('#introduction');
-      expect(intro).toBeInTheDocument();
-      expect(intro?.textContent).toContain('Example AsyncAPI');
-    }, RENDER_WAIT_OPTIONS);
+    const introText = await waitForIntroduction(
+      result.container,
+      'Example AsyncAPI',
+    );
+    expect(introText).toContain('Example AsyncAPI');
   });
 
   test('should work with all options', async () => {
-    const schema = {
-      asyncapi: '2.0.0',
-      info: {
-        title: 'Example AsyncAPI',
-        version: '0.1.0',
-      },
-      servers: {
-        'example-server': {
-          url: 'test.example.org',
-          protocol: 'mqtt',
-        },
-      },
-      channels: {
-        'example-channel': {
-          subscribe: {
-            message: {
-              payload: {
-                type: 'object',
-                properties: {
-                  exampleField: {
-                    type: 'string',
-                  },
-                  exampleNumber: {
-                    type: 'number',
-                  },
-                  exampleDate: {
-                    type: 'string',
-                    format: 'date-time',
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    };
     const result = render(
       <AsyncApiComponent
-        schema={schema}
+        schema={COMPLEX_V2_SCHEMA}
         config={{
           show: {
             sidebar: true,
@@ -233,11 +163,11 @@ describe('AsyncAPI component', () => {
       />,
     );
 
-    await waitFor(() => {
-      const intro = result.container.querySelector('#introduction');
-      expect(intro).toBeInTheDocument();
-      expect(intro?.textContent).toContain('Example AsyncAPI');
-    }, RENDER_WAIT_OPTIONS);
+    const introText = await waitForIntroduction(
+      result.container,
+      'Example AsyncAPI',
+    );
+    expect(introText).toContain('Example AsyncAPI');
   });
 
   test('should work with custom extensions', async () => {
