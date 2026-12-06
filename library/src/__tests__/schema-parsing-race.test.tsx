@@ -40,11 +40,13 @@ test('ignores an older remote parsing result after the latest result commits', a
 
   await act(async () => {
     newer.resolve({ error: { type: 'test', title: 'latest error' } });
+    await newer.promise;
   });
   expect(screen.getByText(/latest error/)).not.toBeNull();
 
   await act(async () => {
     older.resolve({ error: { type: 'test', title: 'outdated error' } });
+    await older.promise;
   });
   expect(screen.getByText(/latest error/)).not.toBeNull();
   expect(screen.queryByText(/outdated error/)).toBeNull();
