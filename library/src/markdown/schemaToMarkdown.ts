@@ -1,0 +1,247 @@
+import { SchemaInterface } from '@asyncapi/parser';
+
+import { SchemaHelpers } from '../helpers/schema';
+import { DEFAULT_SCHEMA_DEPTH } from './types';
+import { blocks, escapeCell, inlineCode, nestMarkdown, table } from './utils';
+
+export interface SchemaRow {
+  path: string;
+  type: string;
+  required: boolean;
+  description?: string;
+  constraints: string[];
+}
+
+export interface SchemaToMarkdownOptions {
+  /** How many levels of nested properties to list. Defaults to 5. */
+  depth?: number;
+}
+
+const CIRCULAR_SUFFIX = ' [CIRCULAR]';
+const DEPTH_LIMIT_NOTE = 'nested fields omitted';
+
+function joinPath(parent: string, child: string): string {
+  if (!parent) {
+    return child;
+  }
+  if (child.startsWith('[')) {
+    return `${parent}${child}`;
+  }
+  return `${parent}.${child}`;
+}
+
+function formatValue(value: unknown): string {
+  return inlineCode(SchemaHelpers.prettifyValue(value));
+}
+
+export function schemaType(schema: SchemaInterface): string {
+  const type = SchemaHelpers.toSchemaType(schema);
+  return schema.isCircular() ? `${type}${CIRCULAR_SUFFIX}` : type;
+}
+
+/**
+ * Every constraint a reader needs to build a valid value, in a short form.
+ */
+export function schemaConstraints(schema: SchemaInterface): string[] {
+  if (schema.isBooleanSchema()) {
+    return [];
+  }
+  const constraints = [...SchemaHelpers.humanizeConstraints(schema)];
+
+  const format = schema.format();
+  if (format) {
+    constraints.push(`format: ${inlineCode(format)}`);
+  }
+  const pattern = schema.pattern();
+  if (pattern) {
+    constraints.push(`pattern: ${inlineCode(pattern)}`);
+  }
+  const enumValues = schema.enum();
+  if (Array.isArray(enumValues) && enumValues.length > 0) {
+    constraints.push(`one of: ${enumValues.map(formatValue).join(', ')}`);
+  }
+  if (schema.const() !== undefined) {
+    constraints.push(`const: ${formatValue(schema.const())}`);
+  }
+  if (schema.default() !== undefined) {
+    constraints.push(`default: ${formatValue(schema.default())}`);
+  }
+  if (schema.additionalProperties() === false) {
+    constraints.push('no additional properties');
+  }
+  if (schema.deprecated()) {
+    constraints.push('deprecated');
+  }
+  if (schema.readOnly()) {
+    constraints.push('read-only');
+  }
+  if (schema.writeOnly()) {
+    constraints.push('write-only');
+  }
+  const location: unknown = schema
+    .extensions()
+    .get(SchemaHelpers.extParameterLocation)
+    ?.value();
+  if (typeof location === 'string' && location) {
+    constraints.push(`location: ${inlineCode(location)}`);
+  }
+  return constraints;
+}
+
+interface Child {
+  key: string;
+  schema: SchemaInterface;
+  required: boolean;
+}
+
+function childrenOf(schema: SchemaInterface): {
+  merged: SchemaInterface[];
+  children: Child[];
+} {
+  if (schema.isBooleanSchema()) {
+    return { merged: [], children: [] };
+  }
+  const children: Child[] = [];
+  const required = schema.required() ?? [];
+
+  Object.entries(schema.properties() ?? {}).forEach(([name, property]) => {
+    children.push({
+      key: name,
+      schema: property,
+      required: required.includes(name),
+    });
+  });
+  Object.entries(schema.patternProperties() ?? {}).forEach(
+    ([pattern, property]) => {
+      children.push({ key: `{${pattern}}`, schema: property, required: false });
+    },
+  );
+  const additional = schema.additionalProperties();
+  if (additional !== undefined && typeof additional !== 'boolean') {
+    children.push({ key: '*', schema: additional, required: false });
+  }
+
+  const items = schema.items();
+  if (Array.isArray(items)) {
+    items.forEach((item, idx) => {
+      children.push({ key: `[${idx}]`, schema: item, required: false });
+    });
+  } else if (items !== undefined) {
+    children.push({ key: '[]', schema: items, required: false });
+  }
+
+  (schema.oneOf() ?? []).forEach((variant, idx) => {
+    children.push({ key: `oneOf[${idx}]`, schema: variant, required: false });
+  });
+  (schema.anyOf() ?? []).forEach((variant, idx) => {
+    children.push({ key: `anyOf[${idx}]`, schema: variant, required: false });
+  });
+
+  // `allOf` members all apply to the same value, so their fields belong to
+  // the parent path rather than to a sub-path.
+  const merged = (schema.allOf() ?? []).filter(
+    (member) => !member.isBooleanSchema(),
+  );
+
+  return { merged, children };
+}
+
+function hasChildren(schema: SchemaInterface): boolean {
+  const { merged, children } = childrenOf(schema);
+  return merged.length > 0 || children.length > 0;
+}
+
+/**
+ * Flattens a schema into one row per nested field, with dotted paths.
+ * The root schema itself is not a row: describe it separately.
+ */
+export function schemaToRows(
+  schema: SchemaInterface,
+  options: SchemaToMarkdownOptions = {},
+): SchemaRow[] {
+  const maxDepth = options.depth ?? DEFAULT_SCHEMA_DEPTH;
+  const rows: SchemaRow[] = [];
+
+  const walk = (
+    current: SchemaInterface,
+    path: string,
+    depth: number,
+    ancestors: Set<unknown>,
+  ) => {
+    const { merged, children } = childrenOf(current);
+
+    merged.forEach((member) => {
+      if (member.isCircular() || ancestors.has(member.json())) {
+        return;
+      }
+      const next = new Set(ancestors).add(member.json());
+      walk(member, path, depth, next);
+    });
+
+    children.forEach((child) => {
+      const childPath = joinPath(path, child.key);
+      const isCircular =
+        child.schema.isCircular() || ancestors.has(child.schema.json());
+      const row: SchemaRow = {
+        path: childPath,
+        type: isCircular
+          ? `${SchemaHelpers.toSchemaType(child.schema)}${CIRCULAR_SUFFIX}`
+          : SchemaHelpers.toSchemaType(child.schema),
+        required: child.required,
+        description: child.schema.description(),
+        constraints: schemaConstraints(child.schema),
+      };
+      rows.push(row);
+
+      if (isCircular || !hasChildren(child.schema)) {
+        return;
+      }
+      if (depth + 1 >= maxDepth) {
+        row.constraints.push(DEPTH_LIMIT_NOTE);
+        return;
+      }
+      const next = new Set(ancestors).add(child.schema.json());
+      walk(child.schema, childPath, depth + 1, next);
+    });
+  };
+
+  if (maxDepth > 0) {
+    walk(schema, '', 0, new Set([schema.json()]));
+  }
+  return rows;
+}
+
+export function rowsToTable(rows: SchemaRow[]): string {
+  return table(
+    ['Field', 'Type', 'Required', 'Description', 'Constraints'],
+    rows.map((row) => [
+      inlineCode(row.path),
+      escapeCell(row.type),
+      row.required ? 'yes' : '',
+      escapeCell(row.description),
+      escapeCell(row.constraints.join('; ')),
+    ]),
+  );
+}
+
+/**
+ * Renders a schema as a type line, its description and constraints, and a
+ * table of its nested fields.
+ */
+export function schemaToMarkdown(
+  schema: SchemaInterface | undefined,
+  options: SchemaToMarkdownOptions = {},
+): string {
+  if (!schema) {
+    return '';
+  }
+  const rootConstraints = schemaConstraints(schema);
+  const rows = schemaToRows(schema, options);
+  return blocks(
+    `**Type:** ${inlineCode(schemaType(schema))}`,
+    nestMarkdown(schema.description(), 6),
+    rootConstraints.length > 0 &&
+      `**Constraints:** ${rootConstraints.join('; ')}`,
+    rows.length > 0 && rowsToTable(rows),
+  );
+}
