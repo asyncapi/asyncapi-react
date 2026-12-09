@@ -18,6 +18,8 @@ async function parse(document: unknown): Promise<AsyncAPIDocumentInterface> {
   return asyncapi!;
 }
 
+const CHANNEL_A = { $ref: '#/channels/a' };
+
 describe('llms.txt', () => {
   let mqtt: AsyncAPIDocumentInterface;
 
@@ -148,11 +150,11 @@ describe('generateLlmsFiles', () => {
       operations: {
         'user/signed up': {
           action: 'send',
-          channel: { $ref: '#/channels/a' },
+          channel: CHANNEL_A,
         },
         'user-signed-up': {
           action: 'send',
-          channel: { $ref: '#/channels/a' },
+          channel: CHANNEL_A,
         },
       },
     });
@@ -167,6 +169,25 @@ describe('generateLlmsFiles', () => {
 });
 
 describe('operation file names', () => {
+  test('avoids names Windows reserves and trailing dashes', async () => {
+    const doc = await parse({
+      asyncapi: '3.0.0',
+      info: { title: 'Names', version: '1.0.0' },
+      channels: { a: { address: 'a' } },
+      operations: {
+        CON: { action: 'send', channel: CHANNEL_A },
+        'nul.txt': { action: 'send', channel: CHANNEL_A },
+        'ends---': { action: 'send', channel: CHANNEL_A },
+      },
+    });
+
+    expect(Object.keys(generateLlmsFiles(doc)).slice(2)).toEqual([
+      'operations/operation-CON.md',
+      'operations/operation-nul.txt.md',
+      'operations/ends.md',
+    ]);
+  });
+
   const v2 = {
     asyncapi: '2.6.0',
     info: { title: 'Accounts', version: '1.0.0' },

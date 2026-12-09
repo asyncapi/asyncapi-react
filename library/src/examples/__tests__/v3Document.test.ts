@@ -48,6 +48,21 @@ describe('toPlainDocument', () => {
     });
   });
 
+  test('copies a `__proto__` key as an ordinary property', () => {
+    const source = JSON.parse(
+      '{"properties":{"__proto__":{"type":"string"}}}',
+    ) as Record<string, unknown>;
+    const plain = toPlainDocument(source) as {
+      properties: Record<string, unknown>;
+    };
+
+    expect(Object.keys(plain.properties)).toEqual(['__proto__']);
+    expect(Object.getPrototypeOf(plain.properties)).toBe(Object.prototype);
+    expect(JSON.stringify(plain)).toBe(
+      '{"properties":{"__proto__":{"type":"string"}}}',
+    );
+  });
+
   test('keeps shared objects shared instead of copying them twice', () => {
     const shared = { type: 'string' };
     const plain = toPlainDocument({ a: shared, b: [shared] }) as {

@@ -16,6 +16,7 @@ import {
   inlineCode,
   json,
   nestMarkdown,
+  oneLine,
 } from '../utils';
 import {
   bindingsToMarkdown,
@@ -88,7 +89,7 @@ export function messageToMarkdown(
       line += `: ${inlineCode(location)}`;
     }
     if (description) {
-      line += ` (${description.replace(/\s*\n\s*/g, ' ')})`;
+      line += ` (${oneLine(description)})`;
     }
     facts.push(line);
   }

@@ -86,22 +86,27 @@ The component runs in the browser and cannot serve files. For AI tools to read y
 | `llms-full.txt`                | The whole document as Markdown.                                                                                                    |
 | `operations/<operation-id>.md` | One operation as Markdown. Operations without an ID are named after their action and channel, for example `send-user-signedup.md`. |
 
-This Node.js script writes them to `public/<docs-path>`, where `<docs-path>` is the path you serve them under, for example `docs`. Run it before you build your site, for example from a `prebuild` script in `package.json`:
+This Node.js script writes them to `public/<docs-path>`, where `<docs-path>` is the path you serve them under, for example `docs`. It first removes the old `operations/` folder, so files of deleted or renamed operations do not stay online. Pass the same `config` as the component, so the Markdown has the same sections as the page. Run the script before you build your site, for example from a `prebuild` script in `package.json`:
 
 ```js
 // scripts/generate-llms.mjs
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { generateLlmsFilesFromSpec } from '@asyncapi/react-component';
+// The config you pass to the component.
+import { config } from '../asyncapi.config.mjs';
 
+const outDir = path.join('public', '<docs-path>');
 const spec = await readFile('asyncapi.yaml', 'utf8');
 const files = await generateLlmsFilesFromSpec(spec, {
   baseUrl: 'https://example.com/<docs-path>',
   sourceUrl: 'https://example.com/asyncapi.yaml',
+  config,
 });
 
+await rm(path.join(outDir, 'operations'), { recursive: true, force: true });
 for (const [file, content] of Object.entries(files)) {
-  const target = path.join('public', '<docs-path>', file);
+  const target = path.join(outDir, file);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, content);
 }

@@ -85,19 +85,23 @@ Some benefits using above solution:
 
 The component's ["Ask AI" menu](../features/llm-export.md) works best when your docs are also hosted as Markdown and [llms.txt](https://llmstxt.org/) files. Next.js serves everything in `public/`, so the simplest option is to generate the files there before each build.
 
-Add a script that writes the files to `public/`:
+Add a script that writes the files to `public/`. It removes the old `operations/` folder first, so files of deleted or renamed operations are not served, and passes the component's `config`, so the Markdown has the same sections as the page:
 
 ```js
 // scripts/generate-llms.mjs
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { generateLlmsFilesFromSpec } from '@asyncapi/react-component';
+// The config you pass to the component.
+import { config } from '../asyncapi.config.mjs';
 
 const spec = await readFile('asyncapi.yaml', 'utf8');
 const files = await generateLlmsFilesFromSpec(spec, {
   baseUrl: 'https://example.com',
+  config,
 });
 
+await rm(path.join('public', 'operations'), { recursive: true, force: true });
 for (const [file, content] of Object.entries(files)) {
   const target = path.join('public', file);
   await mkdir(path.dirname(target), { recursive: true });
@@ -135,6 +139,8 @@ If the spec is not available as a file at build time, for example because it is 
 ```ts
 // app/<docs-path>/[...path]/route.ts
 import { generateLlmsFilesFromSpec } from '@asyncapi/react-component';
+// The config you pass to the component.
+import { config } from '@/asyncapi.config';
 
 const BASE_URL = 'https://example.com/<docs-path>';
 const SPEC_URL = 'https://example.com/asyncapi.yaml';
@@ -144,7 +150,8 @@ let files: ReturnType<typeof generateLlmsFilesFromSpec> | undefined;
 function getFiles() {
   files ??= generateLlmsFilesFromSpec(
     { url: SPEC_URL },
-    { baseUrl: BASE_URL },
+    // Pass the component's config, so the Markdown has the same sections.
+    { baseUrl: BASE_URL, config },
   ).catch((error: unknown) => {
     // Forget a failed fetch so the next request tries again.
     files = undefined;

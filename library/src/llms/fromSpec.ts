@@ -6,6 +6,8 @@ import {
 } from '../types';
 import { generateLlmsFiles, LlmsFiles, LlmsOptions } from './index';
 
+const PARSE_FAILED = 'The AsyncAPI document could not be parsed';
+
 export interface LlmsFromSpecOptions extends LlmsOptions {
   /** Passed to the AsyncAPI parser, like the component's `parserOptions`. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,12 +56,26 @@ export async function generateLlmsFilesFromSpec(
     : await Parser.parse(spec, parserOptions);
 
   if (!result.asyncapi) {
-    throw new AsyncApiParseError(
-      result.error ?? {
-        type: 'unknown',
-        title: 'The AsyncAPI document could not be parsed',
-      },
-    );
+    throw new AsyncApiParseError(toErrorObject(result.error));
   }
   return generateLlmsFiles(result.asyncapi, options);
+}
+
+/**
+ * The parser passes some failures through as they are, for example a failed
+ * fetch, which is a plain `Error` without a title. Checks the shape rather
+ * than `instanceof Error`, which fails for errors from another realm.
+ */
+function toErrorObject(error: unknown): ErrorObject {
+  if (typeof error !== 'object' || error === null) {
+    return { type: 'unknown', title: PARSE_FAILED };
+  }
+  const { title, message } = error as { title?: unknown; message?: unknown };
+  if (typeof title === 'string' && title) {
+    return error as ErrorObject;
+  }
+  return {
+    type: 'unknown',
+    title: typeof message === 'string' && message ? message : PARSE_FAILED,
+  };
 }

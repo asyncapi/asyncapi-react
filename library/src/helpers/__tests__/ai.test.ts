@@ -1,4 +1,5 @@
 import {
+  absoluteUrl,
   chatPrompt,
   chatUrl,
   cursorInstallUrl,
@@ -100,10 +101,48 @@ describe('siblingUrl', () => {
     );
   });
 
+  test('keeps the host of a URL without a path', () => {
+    expect(siblingUrl('https://a.dev', OPERATION_FILE)).toBe(
+      'https://a.dev/operations/x.md',
+    );
+    expect(siblingUrl('https://a.dev?v=2', OPERATION_FILE)).toBe(
+      'https://a.dev/operations/x.md',
+    );
+  });
+
   test('works with relative URLs', () => {
     expect(siblingUrl('/llms-full.txt', OPERATION_FILE)).toBe(
       '/operations/x.md',
     );
     expect(siblingUrl('llms-full.txt', OPERATION_FILE)).toBe(OPERATION_FILE);
+  });
+});
+
+describe('absoluteUrl', () => {
+  const RELATIVE = '/docs/llms-full.txt';
+
+  test('keeps URLs as they are outside a browser', () => {
+    expect(absoluteUrl(RELATIVE)).toBe(RELATIVE);
+  });
+
+  test('resolves relative URLs against the page in a browser', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', {
+      value: { baseURI: 'https://a.dev/api/index.html' },
+      configurable: true,
+    });
+    try {
+      expect(absoluteUrl(RELATIVE)).toBe('https://a.dev/docs/llms-full.txt');
+      expect(absoluteUrl('llms.txt')).toBe('https://a.dev/api/llms.txt');
+      expect(absoluteUrl('https://b.dev/llms.txt')).toBe(
+        'https://b.dev/llms.txt',
+      );
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, 'document', original);
+      } else {
+        delete (globalThis as { document?: unknown }).document;
+      }
+    }
   });
 });

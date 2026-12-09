@@ -28,6 +28,16 @@ describe('markdown utils', () => {
       expect(escapeCell('a | b\n  c')).toBe('a \\| b c');
     });
 
+    test('drops blank lines and handles Windows line breaks', () => {
+      expect(escapeCell('a\r\n\r\n  b  \n')).toBe('a b');
+    });
+
+    test('stays fast on long runs of spaces', () => {
+      const start = Date.now();
+      escapeCell(`a${' '.repeat(50000)}b`);
+      expect(Date.now() - start).toBeLessThan(500);
+    });
+
     test('keeps backslashes as they are', () => {
       expect(escapeCell('[A-Z\\s]+')).toBe('[A-Z\\s]+');
     });

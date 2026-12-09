@@ -65,7 +65,14 @@ export function toPlainDocument(parsed: RawDocument): RawDocument {
       const object: RawDocument = {};
       Object.entries(value as RawDocument).forEach(([key, child]) => {
         if (!PRIVATE_KEY.test(key)) {
-          object[key] = copy(child);
+          // Assignment would treat a property named `__proto__` as the
+          // prototype; define it as an ordinary property instead.
+          Object.defineProperty(object, key, {
+            value: copy(child),
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
         }
       });
       result = object;

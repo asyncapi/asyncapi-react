@@ -200,6 +200,35 @@ describe('getOperationExamples', () => {
       expect(agentPrompt).toContain('example');
     });
 
+    test('leaves out examples when includeExamples is false', async () => {
+      const doc = await parse({
+        asyncapi: '3.0.0',
+        info: { title: 'Lights', version: '1.0.0' },
+        servers: { broker: { host: 'broker.example.com', protocol: 'mqtt' } },
+        channels: {
+          lights: {
+            address: 'lights',
+            messages: {
+              on: {
+                payload: { type: 'object' },
+                examples: [{ name: 'bright', payload: { level: 100 } }],
+              },
+            },
+          },
+        },
+        operations: {
+          turnOn: { action: 'send', channel: { $ref: '#/channels/lights' } },
+        },
+      });
+      const withExamples = getOperationExamples(doc, 'turnOn').agentPrompt;
+      const without = getOperationExamples(doc, 'turnOn', {
+        includeExamples: false,
+      }).agentPrompt;
+
+      expect(withExamples).toContain('Example 1: bright');
+      expect(without).not.toContain('Example 1: bright');
+    });
+
     test('describes receiving for receive operations', () => {
       const { agentPrompt } = getOperationExamples(
         mqtt,

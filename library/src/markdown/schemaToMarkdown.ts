@@ -94,7 +94,28 @@ interface Child {
   required: boolean;
 }
 
-function childrenOf(schema: SchemaInterface): {
+/**
+ * Names the schema requires, including those listed in its `allOf` members,
+ * which describe the same value.
+ */
+function requiredNames(
+  schema: SchemaInterface,
+  seen = new Set<unknown>(),
+): string[] {
+  if (schema.isBooleanSchema() || seen.has(schema.json())) {
+    return [];
+  }
+  seen.add(schema.json());
+  return [
+    ...(schema.required() ?? []),
+    ...(schema.allOf() ?? []).flatMap((member) => requiredNames(member, seen)),
+  ];
+}
+
+function childrenOf(
+  schema: SchemaInterface,
+  inheritedRequired: string[] = [],
+): {
   merged: SchemaInterface[];
   children: Child[];
 } {
@@ -102,7 +123,7 @@ function childrenOf(schema: SchemaInterface): {
     return { merged: [], children: [] };
   }
   const children: Child[] = [];
-  const required = schema.required() ?? [];
+  const required = [...inheritedRequired, ...requiredNames(schema)];
 
   Object.entries(schema.properties() ?? {}).forEach(([name, property]) => {
     children.push({
@@ -152,6 +173,27 @@ function hasChildren(schema: SchemaInterface): boolean {
 }
 
 /**
+ * `allOf` members without fields of their own, such as
+ * `{ type: 'integer', minimum: 18 }`, described as constraints so their type
+ * and limits are not lost.
+ */
+function allOfConstraints(schema: SchemaInterface): string[] {
+  if (schema.isBooleanSchema()) {
+    return [];
+  }
+  return (schema.allOf() ?? [])
+    .filter((member) => !member.isBooleanSchema() && !hasChildren(member))
+    .map((member) => {
+      const constraints = schemaConstraints(member);
+      const details =
+        constraints.length > 0 ? ` (${constraints.join('; ')})` : '';
+      return `all of: ${inlineCode(
+        SchemaHelpers.toSchemaType(member),
+      )}${details}`;
+    });
+}
+
+/**
  * Flattens a schema into one row per nested field, with dotted paths.
  * The root schema itself is not a row: describe it separately.
  */
@@ -167,15 +209,18 @@ export function schemaToRows(
     path: string,
     depth: number,
     ancestors: Set<unknown>,
+    // Names required by the object that `current` is an `allOf` member of.
+    inheritedRequired: string[] = [],
   ) => {
-    const { merged, children } = childrenOf(current);
+    const { merged, children } = childrenOf(current, inheritedRequired);
+    const required = [...inheritedRequired, ...requiredNames(current)];
 
     merged.forEach((member) => {
       if (member.isCircular() || ancestors.has(member.json())) {
         return;
       }
       const next = new Set(ancestors).add(member.json());
-      walk(member, path, depth, next);
+      walk(member, path, depth, next, required);
     });
 
     children.forEach((child) => {
@@ -189,7 +234,10 @@ export function schemaToRows(
           : SchemaHelpers.toSchemaType(child.schema),
         required: child.required,
         description: child.schema.description(),
-        constraints: schemaConstraints(child.schema),
+        constraints: [
+          ...schemaConstraints(child.schema),
+          ...allOfConstraints(child.schema),
+        ],
       };
       rows.push(row);
 
@@ -215,7 +263,8 @@ export function rowsToTable(rows: SchemaRow[]): string {
   return table(
     ['Field', 'Type', 'Required', 'Description', 'Constraints'],
     rows.map((row) => [
-      inlineCode(row.path),
+      // A pipe in a field name would split the cell, even in a code span.
+      escapeCell(inlineCode(row.path)),
       escapeCell(row.type),
       row.required ? 'yes' : '',
       escapeCell(row.description),
@@ -235,7 +284,10 @@ export function schemaToMarkdown(
   if (!schema) {
     return '';
   }
-  const rootConstraints = schemaConstraints(schema);
+  const rootConstraints = [
+    ...schemaConstraints(schema),
+    ...allOfConstraints(schema),
+  ];
   const rows = schemaToRows(schema, options);
   return blocks(
     `**Type:** ${inlineCode(schemaType(schema))}`,

@@ -72,10 +72,7 @@ export function markdownAgentPrompt(
     '',
     '---',
     '',
-    operationToMarkdown(asyncapi, operation, {
-      ...options,
-      includeExamples: true,
-    }).trimEnd(),
+    operationToMarkdown(asyncapi, operation, options).trimEnd(),
     '',
   ].join('\n');
 }

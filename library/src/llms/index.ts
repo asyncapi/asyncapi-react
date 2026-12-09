@@ -48,11 +48,24 @@ export function joinUrl(baseUrl: string | undefined, path: string): string {
 /**
  * A file name that is safe on every file system and in a URL path segment.
  */
+// Windows refuses these names, with or without an extension.
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+
 function toFileName(value: string): string {
-  const name = value
+  let name = value
     .trim()
     .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/^[-.]+|-+$/g, '');
+    .replace(/^[-.]+/, '');
+  // Trim trailing dashes with a loop: `-+$` takes quadratic time on long
+  // runs of dashes inside the name.
+  let end = name.length;
+  while (end > 0 && name[end - 1] === '-') {
+    end -= 1;
+  }
+  name = name.slice(0, end);
+  if (WINDOWS_RESERVED.test(name.split('.')[0])) {
+    name = `operation-${name}`;
+  }
   return name || 'operation';
 }
 

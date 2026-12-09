@@ -141,6 +141,26 @@ describe('documentToMarkdown', () => {
     expect(markdown).toContain('sasl.mechanism: `SCRAM-SHA-256`');
   });
 
+  test('lists anonymous access as a security option', async () => {
+    const doc = await parse({
+      ...v2Document,
+      servers: {
+        production: {
+          url: 'broker.example.com',
+          protocol: 'mqtt',
+          security: [{}, { user: [] }],
+        },
+      },
+      components: {
+        securitySchemes: { user: { type: 'userPassword' } },
+      },
+    });
+    const markdown = documentToMarkdown(doc);
+
+    expect(markdown).toContain('Any one of the following options is accepted:');
+    expect(markdown).toContain('**Option 1**\n\n- No authentication');
+  });
+
   test('includes the reply channel messages of a request', () => {
     const markdown = documentToMarkdown(kraken);
     const pingPong = markdown.slice(
@@ -207,6 +227,42 @@ describe('operationToMarkdown', () => {
     expect(markdown).toContain('- URL: `mqtt://test.mosquitto.org:{port}/`');
     expect(markdown).not.toContain('(receiveLightMeasurement)');
     expect(markdown.match(/^# /gm)).toHaveLength(1);
+  });
+
+  test('lists the servers of the reply channel too', async () => {
+    const doc = await parse({
+      asyncapi: '3.0.0',
+      info: { title: 'Split', version: '1.0.0' },
+      servers: {
+        requests: { host: 'requests.example.com', protocol: 'ws' },
+        replies: { host: 'replies.example.com', protocol: 'ws' },
+        unrelated: { host: 'other.example.com', protocol: 'ws' },
+      },
+      channels: {
+        ask: {
+          address: 'ask',
+          servers: [{ $ref: '#/servers/requests' }],
+          messages: { question: { payload: { type: 'string' } } },
+        },
+        answer: {
+          address: 'answer',
+          servers: [{ $ref: '#/servers/replies' }],
+          messages: { answer: { payload: { type: 'string' } } },
+        },
+      },
+      operations: {
+        ask: {
+          action: 'send',
+          channel: { $ref: '#/channels/ask' },
+          reply: { channel: { $ref: '#/channels/answer' } },
+        },
+      },
+    });
+    const markdown = operationToMarkdown(doc, 'ask');
+
+    expect(markdown).toContain('requests.example.com');
+    expect(markdown).toContain('replies.example.com');
+    expect(markdown).not.toContain('other.example.com');
   });
 
   test('accepts the operation model', () => {

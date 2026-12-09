@@ -88,6 +88,26 @@ export function mcpClientConfig(server: McpServerConfig): string {
  * absolute and relative URLs.
  */
 export function siblingUrl(url: string, path: string): string {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
+    // `URL` keeps the host of an origin-only URL like `https://example.com`.
+    return new URL(path, url).href;
+  }
   const base = url.split(/[?#]/)[0];
   return `${base.slice(0, base.lastIndexOf('/') + 1)}${path}`;
+}
+
+/**
+ * `url` as an absolute URL, resolved against the current page in a browser,
+ * so that a chat in another site can open it. Returned unchanged outside a
+ * browser or when it cannot be resolved.
+ */
+export function absoluteUrl(url: string): string {
+  if (typeof document === 'undefined') {
+    return url;
+  }
+  try {
+    return new URL(url, document.baseURI).href;
+  } catch {
+    return url;
+  }
 }

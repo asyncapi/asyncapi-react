@@ -9,7 +9,15 @@ import {
 
 import { SchemaHelpers } from '../../helpers/schema';
 import { ServerHelpers } from '../../helpers/server';
-import { blocks, fence, heading, inlineCode, json, link } from '../utils';
+import {
+  blocks,
+  fence,
+  heading,
+  inlineCode,
+  json,
+  link,
+  oneLine,
+} from '../utils';
 
 export function bindingsToMarkdown(
   title: string,
@@ -55,7 +63,7 @@ export function tagsToMarkdown(tags: TagsInterface | undefined): string {
   const names = tags.all().map((tag) => {
     const description = tag.description();
     return description
-      ? `${inlineCode(tag.name())} (${description.replace(/\s*\n\s*/g, ' ')})`
+      ? `${inlineCode(tag.name())} (${oneLine(description)})`
       : inlineCode(tag.name());
   });
   return `**Tags:** ${names.join(', ')}`;
@@ -108,7 +116,7 @@ function schemeToLines(
   const lines = [`- ${inlineCode(scheme.type())}`];
   const description = scheme.description();
   if (description) {
-    lines[0] += `: ${description.replace(/\s*\n\s*/g, ' ')}`;
+    lines[0] += `: ${oneLine(description)}`;
   }
   const name = scheme.name();
   if (name) {
@@ -197,8 +205,15 @@ export function securityToMarkdown(
   }
 
   const alternatives = requirements
-    .map((requirement) =>
-      requirement
+    .map((requirement) => {
+      // An empty requirement (`{}`) is an alternative that needs no
+      // credentials, i.e. anonymous access is allowed.
+      if (requirement.all().length === 0) {
+        return ['- No authentication', ...kafkaLines(protocol, null)].join(
+          '\n',
+        );
+      }
+      return requirement
         .all()
         .map((item) => {
           const scheme = item.scheme();
@@ -207,8 +222,8 @@ export function securityToMarkdown(
             : '';
         })
         .filter(Boolean)
-        .join('\n'),
-    )
+        .join('\n');
+    })
     .filter(Boolean);
 
   if (alternatives.length === 0) {

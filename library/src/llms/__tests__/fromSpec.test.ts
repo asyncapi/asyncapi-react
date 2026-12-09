@@ -5,6 +5,7 @@ import streetlightsMqtt from '../../__tests__/docs/v3/streetlights-mqtt.json';
 
 const FULL = 'llms-full.txt';
 const BASE_URL = 'https://docs.example.com';
+const SPEC_URL = 'https://example.com/asyncapi.yaml';
 
 const yamlSpec = `asyncapi: 3.0.0
 info:
@@ -73,12 +74,10 @@ describe('generateLlmsFilesFromSpec', () => {
       .mockResolvedValue(new Response(yamlSpec, { status: 200 }));
 
     const files = await generateLlmsFilesFromSpec({
-      url: 'https://example.com/asyncapi.yaml',
+      url: SPEC_URL,
     });
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://example.com/asyncapi.yaml',
-    );
+    expect(fetchMock.mock.calls[0][0]).toBe(SPEC_URL);
     expect(files['llms.txt']).toContain('# Account Service 1.0.0');
   });
 
@@ -98,6 +97,17 @@ describe('generateLlmsFilesFromSpec', () => {
     expect(parseError.details.validationErrors?.length).toBeGreaterThan(0);
     expect(parseError.message).toMatch(
       /^There are errors in your Asyncapi document: .*\(at \/info\)/,
+    );
+  });
+
+  test('keeps the message of a failed fetch', async () => {
+    // The parser passes fetch failures through as plain errors.
+    jest
+      .spyOn(Parser, 'parseFromUrl')
+      .mockResolvedValue({ error: new TypeError('fetch failed') as never });
+
+    await expect(generateLlmsFilesFromSpec({ url: SPEC_URL })).rejects.toThrow(
+      'fetch failed',
     );
   });
 

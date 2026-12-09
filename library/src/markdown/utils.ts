@@ -32,16 +32,26 @@ export function inlineCode(text: string): string {
 }
 
 /**
+ * Joins the lines of `text` into one, without the whitespace around line
+ * breaks. Splits instead of matching `\s*\n\s*`, which takes quadratic
+ * time on long runs of spaces.
+ */
+export function oneLine(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
  * Makes text safe for a single GFM table cell: no pipes, no line breaks.
  */
 export function escapeCell(text: string | undefined): string {
   if (!text) {
     return '';
   }
-  return text
-    .replace(/\|/g, '\\|')
-    .replace(/\s*\r?\n\s*/g, ' ')
-    .trim();
+  return oneLine(text.replace(/\|/g, '\\|'));
 }
 
 export function table(headers: string[], rows: string[][]): string {

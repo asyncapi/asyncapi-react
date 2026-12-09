@@ -81,6 +81,32 @@ describe('schemaToRows', () => {
     ]);
   });
 
+  test('marks fields required by another allOf member', () => {
+    const rows = schemaToRows(
+      schema({
+        allOf: [
+          { type: 'object', properties: { id: { type: 'string' } } },
+          { required: ['id'] },
+        ],
+      }),
+    );
+
+    expect(rows.map((row) => [row.path, row.required])).toEqual([['id', true]]);
+  });
+
+  test('keeps constraints of allOf members without fields', () => {
+    const rows = schemaToRows(
+      schema({
+        type: 'object',
+        properties: {
+          code: { allOf: [{ type: 'string', maxLength: 3 }] },
+        },
+      }),
+    );
+
+    expect(rows[0].constraints.join(' ')).toContain('<= 3 characters');
+  });
+
   test('collects constraints', () => {
     const [row] = schemaToRows(
       schema({
@@ -196,6 +222,14 @@ describe('schemaToMarkdown', () => {
         '| `name` | string |  | a \\| b |  |',
       ].join('\n'),
     );
+  });
+
+  test('escapes pipes in field names', () => {
+    const markdown = schemaToMarkdown(
+      schema({ type: 'object', properties: { 'a|b': { type: 'string' } } }),
+    );
+
+    expect(markdown).toContain('| `a\\|b` | string |');
   });
 
   test('renders a primitive schema without a table', () => {

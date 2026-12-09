@@ -1,6 +1,7 @@
 import {
   AsyncAPIDocumentInterface,
   OperationInterface,
+  ServerInterface,
 } from '@asyncapi/parser';
 
 import { MarkdownOptions, resolveOptions } from './types';
@@ -73,10 +74,26 @@ export function operationToMarkdown(
     throw new Error(`Operation "${String(operation)}" was not found.`);
   }
   const resolved = resolveOptions(options);
-  const channelServers = operationChannel(found)?.servers().all() ?? [];
+  // Servers of the request channel and of the reply channel, if it has one.
   // A channel that lists no servers is available on all of them.
-  const servers =
-    channelServers.length > 0 ? channelServers : asyncapi.servers().all();
+  const channels = [operationChannel(found), found.reply()?.channel()];
+  const servers: ServerInterface[] = [];
+  channels.forEach((channel) => {
+    if (!channel) {
+      return;
+    }
+    const listed = channel.servers().all();
+    (listed.length > 0 ? listed : asyncapi.servers().all()).forEach(
+      (server) => {
+        if (!servers.some((known) => known.id() === server.id())) {
+          servers.push(server);
+        }
+      },
+    );
+  });
+  if (servers.length === 0 && !channels[0]) {
+    servers.push(...asyncapi.servers().all());
+  }
 
   const markdown = blocks(
     heading(1, operationTitle(asyncapi, found, resolved)),

@@ -11,6 +11,7 @@ import { AiConfig } from '../../config/config';
 import {
   CHAT_PROVIDERS,
   ChatProvider,
+  absoluteUrl,
   chatPrompt,
   chatUrl,
 } from '../../helpers/ai';
@@ -72,7 +73,9 @@ export function chatItems(
   ai: AiConfig,
   { copy }: AskAiActions,
 ): DropdownMenuItem[] {
-  const readUrl = subject.readUrl ?? subject.markdownUrl;
+  const hostedUrl = subject.readUrl ?? subject.markdownUrl;
+  // Chats run on another site, so they need the full URL.
+  const readUrl = hostedUrl ? absoluteUrl(hostedUrl) : undefined;
   return (ai.chatProviders ?? DEFAULT_CHAT_PROVIDERS)
     .filter((provider) => provider in CHAT_PROVIDERS)
     .map((provider) => ({
