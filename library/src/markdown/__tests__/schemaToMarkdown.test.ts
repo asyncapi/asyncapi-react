@@ -107,6 +107,67 @@ describe('schemaToRows', () => {
     expect(rows[0].constraints.join(' ')).toContain('<= 3 characters');
   });
 
+  test('keeps constraints of nested allOf members', () => {
+    const rows = schemaToRows(
+      schema({
+        type: 'object',
+        properties: {
+          code: { allOf: [{ allOf: [{ type: 'string', maxLength: 3 }] }] },
+        },
+      }),
+    );
+
+    expect(rows[0].constraints.join(' ')).toContain('<= 3 characters');
+  });
+
+  test('shows a false allOf member as never and leaves out true', () => {
+    const rows = schemaToRows(
+      schema({
+        type: 'object',
+        properties: { x: { allOf: [false, true, { type: 'string' }] } },
+      }),
+    );
+
+    expect(rows[0].constraints).toEqual([
+      'all of: `never`',
+      'all of: `string`',
+    ]);
+  });
+
+  test('stops at circular allOf members', async () => {
+    const { asyncapi } = await Parser.parse(
+      {
+        asyncapi: '2.6.0',
+        info: { title: 'Loop', version: '1.0.0' },
+        channels: {
+          a: {
+            publish: {
+              message: { payload: { $ref: '#/components/schemas/Loop' } },
+            },
+          },
+        },
+        components: {
+          schemas: {
+            Loop: {
+              type: 'object',
+              properties: {
+                code: { allOf: [{ $ref: '#/components/schemas/Code' }] },
+              },
+            },
+            Code: {
+              maxLength: 3,
+              allOf: [{ $ref: '#/components/schemas/Code' }],
+            },
+          },
+        },
+      },
+      {},
+    );
+    const payload = asyncapi!.messages().all()[0].payload()!;
+
+    expect(() => schemaToMarkdown(payload)).not.toThrow();
+  });
+
   test('collects constraints', () => {
     const [row] = schemaToRows(
       schema({

@@ -175,22 +175,42 @@ function hasChildren(schema: SchemaInterface): boolean {
 /**
  * `allOf` members without fields of their own, such as
  * `{ type: 'integer', minimum: 18 }`, described as constraints so their type
- * and limits are not lost.
+ * and limits are not lost. Looks into nested `allOf` members too. A `false`
+ * member allows no value and shows as `never`; a `true` member adds nothing.
  */
-function allOfConstraints(schema: SchemaInterface): string[] {
+function allOfConstraints(
+  schema: SchemaInterface,
+  seen = new Set<unknown>(),
+): string[] {
   if (schema.isBooleanSchema()) {
     return [];
   }
-  return (schema.allOf() ?? [])
-    .filter((member) => !member.isBooleanSchema() && !hasChildren(member))
-    .map((member) => {
-      const constraints = schemaConstraints(member);
-      const details =
-        constraints.length > 0 ? ` (${constraints.join('; ')})` : '';
-      return `all of: ${inlineCode(
-        SchemaHelpers.toSchemaType(member),
-      )}${details}`;
-    });
+  return (schema.allOf() ?? []).flatMap((member) => {
+    if (member.isBooleanSchema()) {
+      return member.json() === false ? [`all of: ${inlineCode('never')}`] : [];
+    }
+    if (seen.has(member.json())) {
+      return [];
+    }
+    seen.add(member.json());
+
+    const nested = allOfConstraints(member, seen);
+    if (childrenOf(member).children.length > 0) {
+      // Its fields become rows of their own.
+      return nested;
+    }
+    const constraints = schemaConstraints(member);
+    if (member.type() === undefined && constraints.length === 0) {
+      // Only wraps other members.
+      return nested;
+    }
+    const details =
+      constraints.length > 0 ? ` (${constraints.join('; ')})` : '';
+    return [
+      `all of: ${inlineCode(SchemaHelpers.toSchemaType(member))}${details}`,
+      ...nested,
+    ];
+  });
 }
 
 /**
