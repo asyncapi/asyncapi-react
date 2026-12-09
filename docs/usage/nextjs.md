@@ -80,3 +80,97 @@ Some benefits using above solution:
 
 - specification is validated and parsed in build time of page, thus avoiding unnecessary operations on the browser side. Finally rendering is faster.
 - final bundle of page is much less. The component with the parser weights around 700kb compared to 150kb without.
+
+## Serve llms.txt and Markdown for AI tools
+
+The component's ["Ask AI" menu](../features/llm-export.md) works best when your docs are also hosted as Markdown and [llms.txt](https://llmstxt.org/) files. Next.js serves everything in `public/`, so the simplest option is to generate the files there before each build.
+
+Add a script that writes the files to `public/`:
+
+```js
+// scripts/generate-llms.mjs
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { generateLlmsFilesFromSpec } from '@asyncapi/react-component';
+
+const spec = await readFile('asyncapi.yaml', 'utf8');
+const files = await generateLlmsFilesFromSpec(spec, {
+  baseUrl: 'https://example.com',
+});
+
+for (const [file, content] of Object.entries(files)) {
+  const target = path.join('public', file);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, content);
+}
+```
+
+Run it before `next build` in `package.json`:
+
+```json
+{
+  "scripts": {
+    "prebuild": "node scripts/generate-llms.mjs",
+    "build": "next build"
+  }
+}
+```
+
+The files are then served at `/llms.txt`, `/llms-full.txt` and `/operations/<operation-id>.md`. Point the component at them:
+
+```js
+const config = {
+  show: { askAi: true, operationExamples: true },
+  ai: {
+    markdownUrl: 'https://example.com/llms-full.txt',
+    llmsTxtUrl: 'https://example.com/llms.txt',
+  },
+};
+```
+
+### Generate the files in a route handler
+
+If the spec is not available as a file at build time, for example because it is fetched from another service, generate the files in an App Router [route handler](https://nextjs.org/docs/app/building-your-application/routing/route-handlers) instead. This handler serves them under a path you choose and prerenders them at build time. Replace `<docs-path>` with that path, for example `docs`:
+
+```ts
+// app/<docs-path>/[...path]/route.ts
+import { generateLlmsFilesFromSpec } from '@asyncapi/react-component';
+
+const BASE_URL = 'https://example.com/<docs-path>';
+const SPEC_URL = 'https://example.com/asyncapi.yaml';
+
+let files: ReturnType<typeof generateLlmsFilesFromSpec> | undefined;
+
+function getFiles() {
+  files ??= generateLlmsFilesFromSpec({ url: SPEC_URL }, { baseUrl: BASE_URL });
+  return files;
+}
+
+export const dynamic = 'force-static';
+
+export async function generateStaticParams() {
+  return Object.keys(await getFiles()).map((file) => ({
+    path: file.split('/'),
+  }));
+}
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ path: string[] }> },
+) {
+  const { path } = await params;
+  const file = path.join('/');
+  const content = (await getFiles())[file];
+  if (content === undefined) {
+    return new Response('Not found', { status: 404 });
+  }
+  const type = file.endsWith('.md') ? 'text/markdown' : 'text/plain';
+  return new Response(content, {
+    headers: { 'Content-Type': `${type}; charset=utf-8` },
+  });
+}
+```
+
+Then set `ai.markdownUrl` to `https://example.com/<docs-path>/llms-full.txt` and `ai.llmsTxtUrl` to `https://example.com/<docs-path>/llms.txt`.
+
+> **NOTE**: In Next.js 14 and earlier, `params` is a plain object, not a promise. Use `{ params }: { params: { path: string[] } }` and read `params.path` directly.
