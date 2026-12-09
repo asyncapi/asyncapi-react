@@ -29,7 +29,6 @@ const LLMS_TXT_URL = 'https://example.com/llms.txt';
 const OPEN_CHATGPT = 'Open in ChatGPT';
 const OPEN_CLAUDE = 'Open in Claude';
 const VIEW = 'View as Markdown';
-const DOWNLOAD = 'Download as Markdown';
 const MCP_SERVER = {
   name: 'streetlights-docs',
   url: 'https://example.com/mcp',
@@ -90,13 +89,7 @@ describe('AskAiMenu', () => {
 
   test('offers chats and Markdown by default', () => {
     open();
-    expect(itemLabels()).toEqual([
-      OPEN_CHATGPT,
-      OPEN_CLAUDE,
-      VIEW,
-      COPY,
-      DOWNLOAD,
-    ]);
+    expect(itemLabels()).toEqual([OPEN_CHATGPT, OPEN_CLAUDE, VIEW, COPY]);
   });
 
   test('adds editor items and llms.txt when configured', () => {
@@ -111,7 +104,6 @@ describe('AskAiMenu', () => {
       OPEN_CLAUDE,
       VIEW,
       COPY,
-      DOWNLOAD,
       'Open llms.txt',
     ]);
   });
@@ -252,32 +244,6 @@ describe('AskAiMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: VIEW }));
 
     expect(openWindow).toHaveBeenCalledWith('blob:doc', '_blank', 'noopener');
-  });
-
-  test('downloads a file named after the document', () => {
-    mockBlobUrls();
-    const click = jest
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => undefined);
-    open();
-
-    fireEvent.click(screen.getByRole('menuitem', { name: DOWNLOAD }));
-
-    const anchor = click.mock.contexts[0] as HTMLAnchorElement;
-    expect(anchor.download).toBe('streetlights-mqtt-api-1.0.0.md');
-  });
-
-  test('uses the configured file name', () => {
-    mockBlobUrls();
-    const click = jest
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => undefined);
-    open({ markdown: { filename: (doc) => `${doc.info().title()}.md` } });
-
-    fireEvent.click(screen.getByRole('menuitem', { name: DOWNLOAD }));
-
-    const anchor = click.mock.contexts[0] as HTMLAnchorElement;
-    expect(anchor.download).toBe('Streetlights MQTT API.md');
   });
 });
 

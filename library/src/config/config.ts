@@ -1,4 +1,3 @@
-import { AsyncAPIDocumentInterface } from '@asyncapi/parser';
 import { ExtensionComponentProps } from '../types';
 import { ChatProvider, McpServerConfig } from '../helpers/ai';
 
@@ -18,6 +17,7 @@ export interface ConfigInterface {
   extensions?: Record<string, React.ComponentType<ExtensionComponentProps>>;
   markdown?: MarkdownConfig;
   ai?: AiConfig;
+  examples?: ExamplesConfig;
 }
 
 export interface ShowConfig {
@@ -34,10 +34,25 @@ export interface ShowConfig {
    * editors, and view, copy or download it as Markdown.
    */
   askAi?: boolean;
+  /**
+   * A collapsed panel under each operation with code samples and an agent
+   * prompt that implement it.
+   */
+  operationExamples?: boolean;
 }
 
 export interface ExpandConfig {
   messageExamples?: boolean;
+  /** Open the operation examples panel by default. */
+  operationExamples?: boolean;
+}
+
+export interface ExamplesConfig {
+  /**
+   * Languages to show code samples for, by asyncsnippet target ID, e.g.
+   * `['javascript', 'python']`. Defaults to every language that applies.
+   */
+  languages?: string[];
 }
 
 export interface SideBarConfig {
@@ -49,8 +64,6 @@ export interface SideBarConfig {
 export interface MarkdownConfig {
   /** How many levels of nested schema properties to list. Defaults to 5. */
   schemaDepth?: number;
-  /** Name of the downloaded file. Defaults to `<title>-<version>.md`. */
-  filename?: (document: AsyncAPIDocumentInterface) => string;
 }
 
 export interface AiConfig {

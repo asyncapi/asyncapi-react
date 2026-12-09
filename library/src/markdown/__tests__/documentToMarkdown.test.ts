@@ -149,7 +149,7 @@ describe('documentToMarkdown', () => {
     );
 
     expect(pingPong).toContain(
-      'The application sends a request on this channel and expects a reply.',
+      'The application sends a request on this channel and waits for a reply.',
     );
     expect(pingPong).toContain('#### Reply');
     expect(pingPong).toContain('##### pong');
@@ -168,7 +168,7 @@ describe('documentToMarkdown', () => {
       expect(markdown).toContain('### SUB `user/welcomed` (sendWelcome)');
     });
 
-    test('explains the direction from the application side', () => {
+    test('explains what the application does', () => {
       const markdown = documentToMarkdown(v2);
       const publish = markdown.slice(
         markdown.indexOf('### PUB'),
@@ -177,10 +177,10 @@ describe('documentToMarkdown', () => {
       const subscribe = markdown.slice(markdown.indexOf('### SUB'));
 
       expect(publish).toContain(
-        'The application receives this message. Clients send (publish) it to the channel.',
+        'The application receives this message on this channel.',
       );
       expect(subscribe).toContain(
-        'The application sends this message. Clients receive it by subscribing to the channel.',
+        'The application sends this message on this channel.',
       );
     });
   });

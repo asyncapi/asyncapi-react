@@ -78,7 +78,7 @@ Any one of the following options is accepted:
 
 ### RECEIVE \`smartylighting/streetlights/1/0/event/{streetlightId}/lighting/measured\` (receiveLightMeasurement)
 
-The application receives this message. Clients send (publish) it to the channel.
+The application receives this message on this channel.
 
 Inform about environmental lighting conditions of a particular streetlight.
 
@@ -155,7 +155,7 @@ _This example was generated automatically from the schema._
 
 ### SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/on\` (turnOn)
 
-The application sends this message. Clients receive it by subscribing to the channel.
+The application sends this message on this channel.
 
 - Operation ID: \`turnOn\`
 - Channel: \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/on\`
@@ -228,7 +228,7 @@ _This example was generated automatically from the schema._
 
 ### SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/off\` (turnOff)
 
-The application sends this message. Clients receive it by subscribing to the channel.
+The application sends this message on this channel.
 
 - Operation ID: \`turnOff\`
 - Channel: \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/off\`
@@ -301,7 +301,7 @@ _This example was generated automatically from the schema._
 
 ### SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/dim\` (dimLight)
 
-The application sends this message. Clients receive it by subscribing to the channel.
+The application sends this message on this channel.
 
 - Operation ID: \`dimLight\`
 - Channel: \`smartylighting/streetlights/1/0/action/{streetlightId}/dim\`

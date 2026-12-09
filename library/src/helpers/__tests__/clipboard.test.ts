@@ -2,12 +2,7 @@
  * @jest-environment jsdom
  */
 
-import {
-  copyToClipboard,
-  downloadTextFile,
-  openTextInNewTab,
-  toFileSlug,
-} from '../clipboard';
+import { copyToClipboard, openTextInNewTab } from '../clipboard';
 
 describe('copyToClipboard', () => {
   const originalClipboard = navigator.clipboard;
@@ -64,59 +59,6 @@ describe('copyToClipboard', () => {
   });
 });
 
-describe('downloadTextFile', () => {
-  const createObjectURL = Object.getOwnPropertyDescriptor(
-    URL,
-    'createObjectURL',
-  );
-  const revokeObjectURL = Object.getOwnPropertyDescriptor(
-    URL,
-    'revokeObjectURL',
-  );
-
-  function setUrlFunction(name: string, value: unknown) {
-    Object.defineProperty(URL, name, { value, configurable: true });
-  }
-
-  afterEach(() => {
-    if (createObjectURL) {
-      Object.defineProperty(URL, 'createObjectURL', createObjectURL);
-    }
-    if (revokeObjectURL) {
-      Object.defineProperty(URL, 'revokeObjectURL', revokeObjectURL);
-    }
-    jest.restoreAllMocks();
-    jest.useRealTimers();
-  });
-
-  test('clicks a temporary link to the file', () => {
-    jest.useFakeTimers();
-    const create = jest.fn<string, [Blob]>().mockReturnValue('blob:doc');
-    const revoke = jest.fn();
-    setUrlFunction('createObjectURL', create);
-    setUrlFunction('revokeObjectURL', revoke);
-    const click = jest
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => undefined);
-
-    expect(downloadTextFile('api.md', '# API')).toBe(true);
-
-    const anchor = click.mock.contexts[0] as HTMLAnchorElement;
-    expect(anchor.download).toBe('api.md');
-    expect(anchor.href).toBe('blob:doc');
-    expect(document.querySelector('a[download]')).toBeNull();
-    expect(create.mock.calls[0][0].type).toBe('text/markdown;charset=utf-8');
-
-    jest.runAllTimers();
-    expect(revoke).toHaveBeenCalledWith('blob:doc');
-  });
-
-  test('reports failure when object URLs are not supported', () => {
-    setUrlFunction('createObjectURL', undefined);
-    expect(downloadTextFile('api.md', '# API')).toBe(false);
-  });
-});
-
 describe('openTextInNewTab', () => {
   const createObjectURL = Object.getOwnPropertyDescriptor(
     URL,
@@ -155,18 +97,5 @@ describe('openTextInNewTab', () => {
       configurable: true,
     });
     expect(openTextInNewTab('# API')).toBe(false);
-  });
-});
-
-describe('toFileSlug', () => {
-  test('makes a lowercase, dash-separated name', () => {
-    expect(toFileSlug('Streetlights MQTT API 1.0.0')).toBe(
-      'streetlights-mqtt-api-1.0.0',
-    );
-    expect(toFileSlug('Café / Orders: v2!')).toBe('cafe-orders-v2');
-  });
-
-  test('uses the fallback for empty results', () => {
-    expect(toFileSlug('!!!')).toBe('asyncapi');
   });
 });

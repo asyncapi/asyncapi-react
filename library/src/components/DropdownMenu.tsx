@@ -21,6 +21,13 @@ interface Props {
   sections: DropdownMenuItem[][];
   /** A short message shown next to the trigger, e.g. "Copied". */
   status?: string;
+  /** `compact` is a smaller trigger, for use inside content. */
+  size?: 'default' | 'compact';
+  /**
+   * Accessible name of the trigger and menu, when the visible label is not
+   * unique on the page, e.g. `Ask AI about turnOn`.
+   */
+  accessibleLabel?: string;
 }
 
 const ITEM_CLASS_NAME =
@@ -31,6 +38,8 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
   icon,
   sections,
   status,
+  size = 'default',
+  accessibleLabel,
 }) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -190,14 +199,19 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
-          className="flex items-center text-purple-600 hover:text-purple-700 text-base font-medium rounded px-1 focus:outline-none focus:ring-2 focus:ring-purple-500"
+          aria-label={accessibleLabel}
+          className={`flex items-center text-purple-600 hover:text-purple-700 font-medium rounded px-1 focus:outline-none focus:ring-2 focus:ring-purple-500 ${
+            size === 'compact' ? 'text-sm' : 'text-base'
+          }`}
           onClick={() => setOpen((prev) => !prev)}
           onKeyDown={onTriggerKeyDown}
         >
-          {icon && <span className="mr-2">{icon}</span>}
+          {icon && (
+            <span className={size === 'compact' ? 'mr-1' : 'mr-2'}>{icon}</span>
+          )}
           <span>{label}</span>
           <ChevronDownIcon
-            className={`ml-2 transform transition-transform ${
+            className={`${size === 'compact' ? 'ml-1' : 'ml-2'} transform transition-transform ${
               open ? 'rotate-180' : ''
             }`}
           />
@@ -207,7 +221,7 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
         <div
           id={menuId}
           role="menu"
-          aria-label={label}
+          aria-label={accessibleLabel ?? label}
           className="absolute right-0 z-20 mt-2 w-72 py-2 bg-white border border-gray-200 rounded-lg shadow-lg"
           onKeyDown={onMenuKeyDown}
         >

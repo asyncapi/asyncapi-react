@@ -18,6 +18,7 @@ import { PayloadType, PluginSlot } from '../../types';
 import { ServersList } from './ServersList';
 import { SlotRenderer } from '../../components/PluginSlotRenderer';
 import { usePlugin } from '../../contexts/usePlugin';
+import { OperationAskAiMenu } from './OperationAskAiMenu';
 
 interface Props {
   type: PayloadType;
@@ -50,6 +51,9 @@ export const Operation: React.FunctionComponent<Props> = (props) => {
     channel.parameters() !== undefined
       ? SchemaHelpers.parametersToSchema(channel.parameters())
       : undefined;
+  // Code samples belong to the operation, so they go in the first
+  // message's examples.
+  const codeFor = config.show?.operationExamples ? operation : undefined;
   return (
     <div>
       <div className="panel-item--center px-8">
@@ -135,7 +139,12 @@ export const Operation: React.FunctionComponent<Props> = (props) => {
                 .all()
                 .map((msg, idx) => (
                   <li className="mt-4" key={msg.id()}>
-                    <Message message={msg} index={idx} showExamples />
+                    <Message
+                      message={msg}
+                      index={idx}
+                      showExamples
+                      operation={idx === 0 ? codeFor : undefined}
+                    />
                   </li>
                 ))}
             </ul>
@@ -144,7 +153,11 @@ export const Operation: React.FunctionComponent<Props> = (props) => {
           <div className="mt-2">
             <p className="px-8">Accepts the following message:</p>
             <div className="mt-2">
-              <Message message={operation.messages().all()[0]} showExamples />
+              <Message
+                message={operation.messages().all()[0]}
+                showExamples
+                operation={codeFor}
+              />
             </div>
           </div>
         )}
@@ -174,7 +187,7 @@ export const OperationInfo: React.FunctionComponent<Props> = (props) => {
     });
   return (
     <>
-      <div className="mb-4">
+      <div className="mb-4 flex items-start justify-between">
         <h3>
           <span
             className={`font-mono text-white uppercase p-1 rounded mr-2 ${backgroundColor}`}
@@ -184,6 +197,14 @@ export const OperationInfo: React.FunctionComponent<Props> = (props) => {
           </span>{' '}
           <span className="font-mono text-base">{channelName}</span>
         </h3>
+        {config.show?.askAi && (
+          <div className="ml-4 flex-shrink-0">
+            <OperationAskAiMenu
+              operation={operation}
+              channelName={channelName}
+            />
+          </div>
+        )}
       </div>
 
       {channel.hasDescription() && (

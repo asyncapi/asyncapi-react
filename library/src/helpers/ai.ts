@@ -80,3 +80,14 @@ export function mcpClientConfig(server: McpServerConfig): string {
     2,
   );
 }
+
+/**
+ * The URL of `path` in the same folder as `url`, e.g. the operation file
+ * `operations/turnOn.md` next to `https://example.com/docs/llms-full.txt`
+ * becomes `https://example.com/docs/operations/turnOn.md`. Works for
+ * absolute and relative URLs.
+ */
+export function siblingUrl(url: string, path: string): string {
+  const base = url.split(/[?#]/)[0];
+  return `${base.slice(0, base.lastIndexOf('/') + 1)}${path}`;
+}

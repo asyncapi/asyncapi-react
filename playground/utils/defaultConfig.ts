@@ -7,10 +7,12 @@ export const defaultConfig = `{
     "messages": true,
     "schemas": true,
     "errors": true,
-    "askAi": true
+    "askAi": true,
+    "operationExamples": true
   },
   "expand":{
-    "messageExamples": false
+    "messageExamples": false,
+    "operationExamples": false
   },
   "sidebar": {
     "showServers": "byDefault",

@@ -44,39 +44,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 /**
- * Starts a download of `text` as a file named `fileName`. Returns whether the
- * download could be started.
- */
-export function downloadTextFile(
-  fileName: string,
-  text: string,
-  mimeType = 'text/markdown',
-): boolean {
-  if (
-    typeof document === 'undefined' ||
-    !document.body ||
-    typeof Blob === 'undefined' ||
-    typeof URL === 'undefined' ||
-    typeof URL.createObjectURL !== 'function'
-  ) {
-    return false;
-  }
-  const blob = new Blob([text], { type: `${mimeType};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.rel = 'noopener';
-  anchor.style.display = 'none';
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  // Give the browser a moment to start the download before revoking.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-  return true;
-}
-
-/**
  * Shows `text` in a new browser tab as plain text. Returns whether a tab could
  * be opened.
  */
@@ -99,18 +66,4 @@ export function openTextInNewTab(
   // The new tab reads the blob as it loads; free it once that is surely done.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return true;
-}
-
-/**
- * A file name built from free text, e.g. `Streetlights API 1.0.0` becomes
- * `streetlights-api-1.0.0`.
- */
-export function toFileSlug(text: string, fallback = 'asyncapi'): string {
-  const slug = text
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9.]+/g, '-')
-    .replace(/^[-.]+|[-.]+$/g, '');
-  return slug || fallback;
 }

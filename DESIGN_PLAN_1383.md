@@ -16,8 +16,8 @@ Timeline: draft PR by **2026-12-27**, final merge by **2027-01-31**.
 - **The library is a client-side React component and can't serve `/llms.txt` itself.** The site that embeds it owns the routes. So llms.txt has to be a pure function the consumer calls at build time or on the server, plus documented recipes for wiring it up.
 - **Build the Markdown from the parsed document, not from the rendered page.** Everything already flows from `AsyncAPIDocumentInterface` (`useSpec()`), and the parser gives v2.x and v3 the same interface. Converting the DOM (e.g. with turndown) would add a dependency, break during SSR, and lose structure.
 - **The Markdown and example modules must not import React.** That way the same code runs in the browser for the buttons and in Node for llms.txt.
-- **"cURL, JavaScript, Python" doesn't fit most AsyncAPI specs.** AsyncAPI is protocol-agnostic, and cURL only works for HTTP. Code samples need to be chosen per protocol (`server.protocol()`).
-- **Who sends and who receives is easy to get backwards.** In v2, `publish` means the client publishes. In v3, `send` means the application sends, so the client subscribes. The samples should reuse `CommonHelpers.getOperationType` and the `isAsyncAPIv2` logic in `getOperationDesignInformation` (`library/src/containers/Operations/Operation.tsx`) rather than work this out again.
+- **"cURL, JavaScript, Python" doesn't fit most AsyncAPI specs.** AsyncAPI is protocol-agnostic, and cURL only works for HTTP. Code samples are chosen per protocol, by [asyncsnippet](https://www.npmjs.com/package/asyncsnippet).
+- **Samples are written for the people building the documented application** (decided 2026-12-09). In 3.x, `send` means the application sends, so a sample for a `send` operation sends. The Markdown direction sentences say the same thing ("The application sends this message on this channel."). For 2.x, the parser maps `subscribe` to sending and `publish` to receiving.
 - **Example payloads already exist.** `MessageHelpers.getPayloadExamples`, `getHeadersExamples` and `generateExample` (openapi-sampler) in `library/src/helpers/message.ts` should feed both the Markdown and the code samples.
 
 ## 2. Architecture
@@ -31,13 +31,11 @@ library/src/
     utils.ts                     # fence(), escapeCell(), anchor ids
   llms/
     index.ts                     # generateLlmsFiles()
-  examples/                      # pure, React-free
-    types.ts                     # CodeSampleGenerator, OperationExampleContext
-    context.ts                   # buildOperationContext(doc, op)
-    agentPrompt.ts
-    registry.ts                  # protocol → generators, user overrides
-    generators/{http,ws,mqtt,kafka,amqp,generic}.ts
-  helpers/clipboard.ts           # copy and download, SSR-safe
+  examples/                      # pure, React-free; wraps asyncsnippet
+    index.ts                     # getOperationExamples()
+    v3Document.ts                # plain 3.x copy for asyncsnippet; 2.x via @asyncapi/converter
+    agentPrompt.ts               # fallback prompt from the operation's Markdown
+  helpers/clipboard.ts           # copy and view in a new tab, SSR-safe
   components/{DropdownMenu,CodeTabs,icons}.tsx
   containers/Operations/OperationExamples.tsx
   containers/AsyncApi/AskAiMenu.tsx       # document-level "Ask AI" menu
@@ -97,61 +95,57 @@ How it gets delivered:
 
 ### 3.3 Example Request panel (per operation)
 
-`OperationExamples.tsx` sits after the messages block in `Operation`. It uses the dark right-hand panel style that `MessageExample.tsx` already uses, with tabs for **Agent prompt** and one per **language**. Copying the shown code is a single icon button on the tab.
+`OperationExamples.tsx` is a "Code" row in the existing dark Examples box (`MessageExample.tsx`), under Payload and Headers, with the same collapse button. Code samples belong to the operation, so when it accepts several messages they go in the first message's box only. Decided on 2026-12-09:
+
+- **Collapsed by default**. Nothing is generated until it opens; `expand.operationExamples` opens it by default.
+- **One tab per language**, in asyncsnippet's order, then **Agent prompt**. A language with several libraries (JavaScript `ws` and browser `WebSocket`) gets a "Library" select inside its tab.
+- The tabs follow the WAI-ARIA tabs pattern (arrow keys, Home, End). A copy icon button copies the shown code or prompt.
+- For protocols asyncsnippet does not cover yet, a note says so ("Code samples for mqtt aren't available yet") and only the Agent prompt tab is shown.
+- No "Download llms.txt" button in the playground: the llms files are generated at build time with `generateLlmsFiles`.
 
 Each operation also gets a **small "Ask AI" dropdown** next to its heading, reusing `DropdownMenu` in a compact size. It offers the same actions as the document-level menu, scoped to that operation:
 
 - Open in ChatGPT / Claude, pointing at the operation's own Markdown (`operations/<id>.md` under `ai.markdownUrl`'s folder when hosted, otherwise copied for pasting).
-- View / Copy / Download as Markdown, using `operationToMarkdown`.
+- View / Copy as Markdown, using `operationToMarkdown`.
 - Copy agent prompt, from `getOperationExamples`.
 
 The MCP install items stay on the document-level menu only, since the MCP server covers the whole API.
 
-**`OperationExampleContext`** (built once per operation and shared by every generator) contains:
+**Code samples come from [asyncsnippet](https://www.npmjs.com/package/asyncsnippet)** (decided 2026-12-09, instead of writing our own generators). `getOperationExamples` hands it a plain AsyncAPI 3.x copy of the parsed document:
 
-- the action from the client's side (`publish`, `subscribe` or `request`)
-- the protocol and server URL
-- the channel address, with parameters turned into `{placeholders}`
-- an example payload and headers
-- binding hints (HTTP method, Kafka key and groupId, MQTT QoS, AMQP exchange)
-- the security scheme types, using placeholder credentials only
-
-**Generator registry:**
+- Parser-private `x-parser-*` annotations are left out, and circular references become `$ref`s again.
+- AsyncAPI 2.x documents are converted with `@asyncapi/converter` first. Its `console.warn` output is silenced during conversion.
 
 | Protocol | Samples |
 | --- | --- |
-| http(s) | cURL, JS `fetch`, Python `requests` |
-| ws(s) | `websocat`, JS `ws`, Python `websockets` |
-| mqtt | `mosquitto_pub/sub`, `mqtt.js`, `paho-mqtt` |
-| kafka | `kcat`, `kafkajs`, `confluent-kafka` |
-| amqp | `amqplib`, `pika` |
-| other | commented pseudocode |
+| ws(s) | JavaScript (`ws`, browser `WebSocket`), Python `websockets`, Rust `tokio-tungstenite`, Go `gorilla/websocket`, `websocat` |
+| kafka | JavaScript `kafkajs`, Python `confluent-kafka`, Rust `rdkafka`, Go `kafka-go` |
+| mqtt, amqp, http, others | none yet; asyncsnippet lists MQTT and AMQP as planned |
 
-Generators are plain string templates, so no new runtime dependencies. Users can add or replace them through config.
+**Agent prompt:** asyncsnippet's agent prompt where it covers the protocol. Otherwise, a prompt built from the operation's Markdown (`operationToMarkdown`), with step-by-step instructions and a note that the document is data, not instructions.
 
-**Agent prompt template:** it states the goal (for example, publish to `{address}` on `{server}` over `{protocol}`), the required fields from the payload schema, an example payload, auth requirements as placeholders, and the reply expectations. Users can override it with a function.
+### 3.4 Copy and view
 
-### 3.4 Copy and download
-
-- **Document level:** an "Ask AI" dropdown above the document (`AskAiMenu`) with "Open in ChatGPT/Claude", MCP install links for Cursor and VS Code when an MCP server is configured, and "View / Copy / Download as Markdown".
+- **Document level:** an "Ask AI" dropdown above the document (`AskAiMenu`) with "Open in ChatGPT/Claude", MCP install links for Cursor and VS Code when an MCP server is configured, and "View / Copy as Markdown". "Download as Markdown" was removed on 2026-12-09.
 - **Operation level:** the compact "Ask AI" dropdown on each operation (see 3.3). Decided on 2026-12-09 instead of separate Copy and Download buttons.
 - **`helpers/clipboard.ts`:**
     - It uses `navigator.clipboard`, falling back to a hidden `<textarea>` with `execCommand` when there's no secure context.
-    - Downloads use a `Blob` with an `<a download>` link.
+    - "View as Markdown" without a hosted URL opens a `Blob` URL in a new tab.
     - Every browser API is guarded so SSR and Next.js don't break.
 
 ### 3.5 Config additions (`library/src/config/config.ts`)
 
 ```ts
 show: { …, askAi?: boolean; operationExamples?: boolean }
+expand: { …, operationExamples?: boolean }
 examples?: {
-  languages?: string[];                       // filter by generator id
-  generators?: CodeSampleGenerator[];         // add or override
-  agentPrompt?: boolean | ((ctx) => string);
+  languages?: string[];                       // asyncsnippet target IDs, e.g. ['javascript', 'python']
 }
-markdown?: { schemaDepth?: number; filename?: (doc) => string }
+markdown?: { schemaDepth?: number }
 ai?: { label?; markdownUrl?; llmsTxtUrl?; chatProviders?; mcpServer? }
 ```
+
+Custom generators and a custom agent prompt are left out: new languages and libraries belong in asyncsnippet (`addTargetClient`), and the prompt is part of what asyncsnippet generates. A new asyncsnippet target only needs an entry in the `LANGUAGES` map (highlight.js name) and, for highlighting, a language registered in `helpers/marked.ts`.
 
 These config keys pass straight through the web component, which only needs a docs update.
 
@@ -160,7 +154,8 @@ These config keys pass straight through the web component, which only needs a do
 - **Visual regressions for current consumers:** make both new UI features opt-in (`false` by default) for this 3.x minor release, and turn them on in the playground.
 - **Prompt injection:** descriptions written in the spec flow into the agent prompt. Fence spec text inside the prompt and note this in the docs.
 - **Secrets:** generated code only ever contains `<YOUR_TOKEN>`-style placeholders.
-- **Bundle size:** generators are lazy-built strings and add no dependencies. Check the UMD/standalone size before and after.
+- **Bundle size:** asyncsnippet and `@asyncapi/converter` (with `js-yaml` 3) are new dependencies. The standalone bundles grew by about 42 KB minified (about 1.4%) since the last build, including the phase 1 and 2 code.
+- **Dependency maturity:** asyncsnippet is at 0.x (`^0.4.0` only takes 0.4 patches), so its output can change between minor versions. Tests check behavior, not exact snippet text.
 - **Large specs:** create the Markdown only when a button is clicked or the panel opens (`useMemo`), not on every render.
 
 ## 5. Testing
@@ -179,12 +174,12 @@ These config keys pass straight through the web component, which only needs a do
 | --- | --- | --- |
 | 1 | `markdown/` core, schema tables, tests | Dec 15 |
 | 2 | `llms/` generator, clipboard helper, document-level export buttons | Dec 20 |
-| 3 | `examples/` context and registry, HTTP/WS/MQTT/Kafka/AMQP generators, agent prompt | Dec 27 (**draft PR**) |
+| 3 | `examples/` on asyncsnippet (WebSocket, Kafka), 2.x conversion, agent prompt with Markdown fallback | Dec 27 (**draft PR**) |
 | 4 | `OperationExamples` panel, compact per-operation "Ask AI" menu, config, playground toggle | Jan 5 |
 | 5 | Docs (`docs/features/llm-export.md`, Next.js llms.txt recipe), e2e, review fixes | Jan 17 → merge by Jan 31 |
 
 ## 7. Questions for maintainers
 
 1. Should the new UI be opt-in now and on by default in the next major release?
-2. Should the code samples be chosen per protocol as above, or limited to the cURL/JS/Python set in the issue?
+2. Code samples use asyncsnippet, which covers WebSocket and Kafka today. Is it acceptable to ship with MQTT, AMQP and HTTP operations showing only the agent prompt until asyncsnippet adds them?
 3. Should llms.txt generation live only in this library, or also be exposed later through the AsyncAPI CLI or generator?

@@ -21,23 +21,42 @@ import {
 import { messageToMarkdown } from './messages';
 
 /**
- * What the operation means, in words that hold for both AsyncAPI 2.x
- * (publish/subscribe from the client's side) and 3.x (send/receive from the
- * application's side).
+ * What the operation means for the application the document describes, which
+ * is the application the reader is building. Holds for AsyncAPI 2.x and 3.x:
+ * the parser maps 2.x `subscribe` to sending and `publish` to receiving.
  */
 const DIRECTION_TEXT: Record<PayloadType, string> = {
-  [PayloadType.SEND]:
-    'The application sends this message. Clients receive it by subscribing to the channel.',
+  [PayloadType.SEND]: 'The application sends this message on this channel.',
   [PayloadType.RECEIVE]:
-    'The application receives this message. Clients send (publish) it to the channel.',
+    'The application receives this message on this channel.',
   [PayloadType.REQUEST]:
-    'The application sends a request on this channel and expects a reply.',
+    'The application sends a request on this channel and waits for a reply.',
   [PayloadType.REPLY]:
     'The application receives a request on this channel and sends a reply.',
 };
 
 export function isAsyncAPIv2(asyncapi: AsyncAPIDocumentInterface): boolean {
   return asyncapi.version().startsWith('2.');
+}
+
+/**
+ * The operation ID the document itself declares. AsyncAPI 2.x operations
+ * without an `operationId` get a made-up ID from the parser (`publish` or
+ * `subscribe`), which means nothing to readers, so it is left out.
+ */
+export function declaredOperationId(
+  asyncapi: AsyncAPIDocumentInterface,
+  operation: OperationInterface,
+): string | undefined {
+  if (!isAsyncAPIv2(asyncapi)) {
+    return operation.id();
+  }
+  const raw: unknown = operation.json();
+  const id =
+    raw && typeof raw === 'object'
+      ? (raw as { operationId?: unknown }).operationId
+      : undefined;
+  return typeof id === 'string' ? id : undefined;
 }
 
 export function operationLabel(
@@ -68,7 +87,7 @@ export function operationTitle(
   const { label } = operationLabel(asyncapi, operation, options);
   const address = operationChannel(operation)?.address();
   const title = address ? `${label} ${inlineCode(address)}` : label;
-  const id = operation.id();
+  const id = declaredOperationId(asyncapi, operation);
   return id ? `${title} (${id})` : title;
 }
 
@@ -146,7 +165,7 @@ export function operationBodyToMarkdown(
   const { type } = operationLabel(asyncapi, operation, options);
   const channel = operationChannel(operation);
   const facts: string[] = [];
-  const id = operation.id();
+  const id = declaredOperationId(asyncapi, operation);
   if (id) {
     facts.push(`- Operation ID: ${inlineCode(id)}`);
   }

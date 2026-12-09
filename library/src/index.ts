@@ -5,6 +5,7 @@ export type { AsyncApiProps } from './containers/AsyncApi/AsyncApi';
 export type {
   AiConfig,
   ConfigInterface,
+  ExamplesConfig,
   MarkdownConfig,
 } from './config/config';
 export type { ChatProvider, McpServerConfig } from './helpers/ai';
@@ -37,6 +38,13 @@ export {
   schemaToRows,
 } from './markdown';
 export { generateLlmsFiles, generateLlmsTxt } from './llms';
+export { getOperationExamples } from './examples';
+export type {
+  CodeSample,
+  OperationExamples,
+  OperationExamplesOptions,
+  SkippedSample,
+} from './examples';
 export type { LlmsFiles, LlmsOptions } from './llms';
 export { AsyncApiParseError, generateLlmsFilesFromSpec } from './llms/fromSpec';
 export type { LlmsFromSpecOptions } from './llms/fromSpec';

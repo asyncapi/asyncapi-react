@@ -3,6 +3,7 @@ import {
   chatUrl,
   cursorInstallUrl,
   mcpClientConfig,
+  siblingUrl,
   vscodeInstallUrl,
 } from '../ai';
 
@@ -81,5 +82,28 @@ describe('MCP install links', () => {
         [SERVER_NAME]: { url: SERVER_URL },
       },
     });
+  });
+});
+
+describe('siblingUrl', () => {
+  const OPERATION_FILE = 'operations/x.md';
+
+  test('replaces the last path segment', () => {
+    expect(siblingUrl('https://a.dev/docs/llms-full.txt', OPERATION_FILE)).toBe(
+      'https://a.dev/docs/operations/x.md',
+    );
+  });
+
+  test('drops the query and hash', () => {
+    expect(siblingUrl('https://a.dev/docs/llms.txt?v=2#top', 'x.md')).toBe(
+      'https://a.dev/docs/x.md',
+    );
+  });
+
+  test('works with relative URLs', () => {
+    expect(siblingUrl('/llms-full.txt', OPERATION_FILE)).toBe(
+      '/operations/x.md',
+    );
+    expect(siblingUrl('llms-full.txt', OPERATION_FILE)).toBe(OPERATION_FILE);
   });
 });

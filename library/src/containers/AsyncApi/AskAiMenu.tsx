@@ -2,45 +2,28 @@ import React from 'react';
 
 import { DropdownMenu, DropdownMenuItem } from '../../components/DropdownMenu';
 import {
-  ChatIcon,
   CodeEditorIcon,
-  CopyIcon,
-  DocumentIcon,
-  DownloadIcon,
   ExternalLinkIcon,
   PlugIcon,
   SparklesIcon,
 } from '../../components/icons';
 import { useConfig, useSpec } from '../../contexts';
 import {
-  CHAT_PROVIDERS,
-  ChatProvider,
-  chatPrompt,
-  chatUrl,
   cursorInstallUrl,
   mcpClientConfig,
   vscodeInstallUrl,
 } from '../../helpers/ai';
-import {
-  copyToClipboard,
-  downloadTextFile,
-  openTextInNewTab,
-  toFileSlug,
-} from '../../helpers/clipboard';
-import { useTransientStatus } from '../../hooks/useTransientStatus';
 import { documentToMarkdown } from '../../markdown';
+import {
+  AskAiSubject,
+  DEFAULT_ASK_AI_LABEL,
+  STATUS,
+  chatItems,
+  markdownItems,
+  useAskAiActions,
+} from './askAiItems';
 
-const DEFAULT_LABEL = 'Ask AI';
-const DEFAULT_CHAT_PROVIDERS: ChatProvider[] = ['chatgpt', 'claude'];
-
-export const STATUS = {
-  copied: 'Copied as Markdown',
-  copiedForChat: 'Docs copied. Paste them into the chat.',
-  copiedMcp: 'MCP config copied',
-  copyFailed: 'Copy failed',
-  downloadFailed: 'Download failed',
-  viewFailed: 'Could not open a new tab',
-};
+export { STATUS } from './askAiItems';
 
 /**
  * The "Ask AI" menu: hand the document to AI chats and editors, or view, copy
@@ -49,28 +32,21 @@ export const STATUS = {
 export const AskAiMenu: React.FunctionComponent = () => {
   const asyncapi = useSpec();
   const config = useConfig();
-  const [status, setStatus] = useTransientStatus();
+  const actions = useAskAiActions();
   const ai = config.ai ?? {};
 
   const info = asyncapi.info();
-  const documentName = `${info.title()} ${info.version()}`;
-  const defaultFileName = `${toFileSlug(documentName)}.md`;
-  const fileName = config.markdown?.filename?.(asyncapi) ?? defaultFileName;
-  const readUrl = ai.markdownUrl ?? ai.llmsTxtUrl;
-
-  // Built on demand, so large documents cost nothing until used.
-  const getMarkdown = () =>
-    documentToMarkdown(asyncapi, {
-      config,
-      schemaDepth: config.markdown?.schemaDepth,
-    });
-
-  const copy = (text: string, success: string) => {
-    // Called straight from the click, so the clipboard write starts while
-    // the page still has focus, even if a link then opens a new tab.
-    copyToClipboard(text)
-      .then((copied) => setStatus(copied ? success : STATUS.copyFailed))
-      .catch(() => setStatus(STATUS.copyFailed));
+  const name = `${info.title()} ${info.version()}`;
+  const subject: AskAiSubject = {
+    name,
+    // Built on demand, so large documents cost nothing until used.
+    getMarkdown: () =>
+      documentToMarkdown(asyncapi, {
+        config,
+        schemaDepth: config.markdown?.schemaDepth,
+      }),
+    markdownUrl: ai.markdownUrl,
+    readUrl: ai.markdownUrl ?? ai.llmsTxtUrl,
   };
 
   const editorItems: DropdownMenuItem[] = ai.mcpServer
@@ -93,64 +69,16 @@ export const AskAiMenu: React.FunctionComponent = () => {
           icon: <PlugIcon />,
           onSelect: () => {
             if (ai.mcpServer) {
-              copy(mcpClientConfig(ai.mcpServer), STATUS.copiedMcp);
+              actions.copy(mcpClientConfig(ai.mcpServer), STATUS.copiedMcp);
             }
           },
         },
       ]
     : [];
 
-  const chatItems: DropdownMenuItem[] = (
-    ai.chatProviders ?? DEFAULT_CHAT_PROVIDERS
-  )
-    .filter((provider) => provider in CHAT_PROVIDERS)
-    .map((provider) => ({
-      id: `chat-${provider}`,
-      label: `Open in ${CHAT_PROVIDERS[provider].label}`,
-      icon: <ChatIcon />,
-      href: chatUrl(provider, chatPrompt(documentName, readUrl)),
-      newTab: true,
-      onSelect: readUrl
-        ? undefined
-        : () => copy(getMarkdown(), STATUS.copiedForChat),
-    }));
-
-  const markdownItems: DropdownMenuItem[] = [
-    {
-      id: 'view-markdown',
-      label: 'View as Markdown',
-      icon: <DocumentIcon />,
-      // The hosted file has a real, shareable address. Without one, show the
-      // Markdown built here in a temporary `blob:` tab.
-      ...(ai.markdownUrl
-        ? { href: ai.markdownUrl, newTab: true }
-        : {
-            onSelect: () => {
-              if (!openTextInNewTab(getMarkdown())) {
-                setStatus(STATUS.viewFailed);
-              }
-            },
-          }),
-    },
-    {
-      id: 'copy-markdown',
-      label: 'Copy as Markdown',
-      icon: <CopyIcon />,
-      onSelect: () => copy(getMarkdown(), STATUS.copied),
-    },
-    {
-      id: 'download-markdown',
-      label: 'Download as Markdown',
-      icon: <DownloadIcon />,
-      onSelect: () => {
-        if (!downloadTextFile(fileName, getMarkdown())) {
-          setStatus(STATUS.downloadFailed);
-        }
-      },
-    },
-  ];
+  const fileItems = markdownItems(subject, actions);
   if (ai.llmsTxtUrl) {
-    markdownItems.push({
+    fileItems.push({
       id: 'llms-txt',
       label: 'Open llms.txt',
       icon: <ExternalLinkIcon />,
@@ -163,10 +91,10 @@ export const AskAiMenu: React.FunctionComponent = () => {
     <div className="panel-item--center px-8 mb-4">
       <div className="flex justify-end">
         <DropdownMenu
-          label={ai.label ?? DEFAULT_LABEL}
+          label={ai.label ?? DEFAULT_ASK_AI_LABEL}
           icon={<SparklesIcon />}
-          sections={[editorItems, chatItems, markdownItems]}
-          status={status}
+          sections={[editorItems, chatItems(subject, ai, actions), fileItems]}
+          status={actions.status}
         />
       </div>
     </div>

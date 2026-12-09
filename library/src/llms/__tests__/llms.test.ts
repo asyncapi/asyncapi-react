@@ -2,7 +2,12 @@ import { AsyncAPIDocumentInterface } from '@asyncapi/parser';
 
 import { Parser } from '../../helpers/parser';
 import { documentToMarkdown, operationToMarkdown } from '../../markdown';
-import { generateLlmsFiles, generateLlmsTxt, joinUrl } from '..';
+import {
+  generateLlmsFiles,
+  generateLlmsTxt,
+  joinUrl,
+  operationFilePath,
+} from '..';
 import streetlightsMqtt from '../../__tests__/docs/v3/streetlights-mqtt.json';
 
 const FULL = 'llms-full.txt';
@@ -158,6 +163,52 @@ describe('generateLlmsFiles', () => {
       'operations/user-signed-up.md',
       'operations/user-signed-up-2.md',
     ]);
+  });
+});
+
+describe('operation file names', () => {
+  const v2 = {
+    asyncapi: '2.6.0',
+    info: { title: 'Accounts', version: '1.0.0' },
+    channels: {
+      'user/signedup': {
+        publish: { message: { payload: { type: 'string' } } },
+      },
+      'user/deleted': {
+        subscribe: {
+          operationId: 'onUserDeleted',
+          message: { payload: { type: 'string' } },
+        },
+      },
+    },
+  };
+
+  test('names 2.x operations without an ID after the action and address', async () => {
+    const doc = await parse(v2);
+    expect(Object.keys(generateLlmsFiles(doc))).toEqual([
+      'llms.txt',
+      FULL,
+      'operations/receive-user-signedup.md',
+      'operations/onUserDeleted.md',
+    ]);
+  });
+
+  test("does not show the parser's made-up ID in titles", async () => {
+    const doc = await parse(v2);
+    const files = generateLlmsFiles(doc);
+    expect(files['operations/receive-user-signedup.md']).not.toContain(
+      '(publish)',
+    );
+  });
+
+  test('finds the path for an operation model from another call', async () => {
+    const doc = await parse(streetlightsMqtt);
+    const turnOn = doc
+      .channels()
+      .all()
+      .flatMap((channel) => channel.operations().all())
+      .find((op) => op.id() === 'turnOn')!;
+    expect(operationFilePath(doc, turnOn)).toBe('operations/turnOn.md');
   });
 });
 

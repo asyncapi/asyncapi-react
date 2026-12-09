@@ -5,7 +5,10 @@ import {
 
 import { documentToMarkdown, operationToMarkdown } from '../markdown';
 import { MarkdownOptions, resolveOptions } from '../markdown/types';
-import { operationTitle } from '../markdown/sections/operations';
+import {
+  declaredOperationId,
+  operationTitle,
+} from '../markdown/sections/operations';
 import { blocks, heading, link } from '../markdown/utils';
 
 export const LLMS_TXT_PATH = 'llms.txt';
@@ -54,8 +57,9 @@ function toFileName(value: string): string {
 }
 
 /**
- * The path of each operation's Markdown file. Names come from operation IDs;
- * names that would clash get a numeric suffix.
+ * The path of each operation's Markdown file. Names come from operation IDs,
+ * or from the action and channel address when the document declares no ID.
+ * Names that would clash get a numeric suffix.
  */
 export function operationFilePaths(
   asyncapi: AsyncAPIDocumentInterface,
@@ -66,7 +70,18 @@ export function operationFilePaths(
     .operations()
     .all()
     .forEach((operation, idx) => {
-      const base = toFileName(operation.id() ?? `operation-${idx + 1}`);
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+      const id: string | undefined = declaredOperationId(asyncapi, operation);
+      const address = operation.channels().all()[0]?.address();
+      const action = operation.isSend() ? 'send' : 'receive';
+      let base: string;
+      if (id) {
+        base = toFileName(id);
+      } else if (address) {
+        base = toFileName(`${action}-${address}`);
+      } else {
+        base = `operation-${idx + 1}`;
+      }
       let name = base;
       let suffix = 2;
       while (used.has(name.toLowerCase())) {
@@ -159,6 +174,21 @@ export function generateLlmsTxt(
       )}: the machine-readable source of this reference`,
   );
   return `${markdown}\n`;
+}
+
+/**
+ * The path of one operation's Markdown file, as `generateLlmsFiles` names it.
+ */
+export function operationFilePath(
+  asyncapi: AsyncAPIDocumentInterface,
+  operation: OperationInterface,
+): string | undefined {
+  // The parser builds new models on every call, so match the raw object.
+  const raw: unknown = operation.json();
+  const match = Array.from(operationFilePaths(asyncapi)).find(
+    ([candidate]) => candidate === operation || candidate.json() === raw,
+  );
+  return match?.[1];
 }
 
 /**
