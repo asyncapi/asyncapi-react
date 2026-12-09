@@ -68,7 +68,7 @@ Values the document does not define, such as credentials or channel parameters w
 | `kafka`, `kafka-secure`                   | JavaScript (`kafkajs`), Python (`confluent-kafka`), Rust (`rdkafka`), Go (`kafka-go`)                                                   |
 | Others, such as `mqtt`, `amqp` and `http` | No code samples yet. The section shows the agent prompt only.                                                                           |
 
-`examples.languages` takes asyncsnippet target IDs: `javascript`, `python`, `rust`, `go` and `shell`.
+`examples.languages` takes asyncsnippet target IDs: `javascript`, `python`, `rust`, `go` and `shell`. See [asyncsnippet's supported targets](https://github.com/catosaurusrex2003/asyncsnippet#supported-targets) for the libraries and protocols each one covers.
 
 The component registers `highlight.js` support for these languages. See [Highlight markdown's code blocks](./highlight.md) to add others.
 

@@ -147,7 +147,7 @@ interface ConfigInterface {
 
   This field configures the "Code" section enabled by `show.operationExamples`.
 
-    - `languages`: the languages to show, by asyncsnippet target ID, for example `['javascript', 'python']`. By default every language that supports the operation's protocol is shown.
+    - `languages`: the languages to show, by [asyncsnippet target ID](https://github.com/catosaurusrex2003/asyncsnippet#supported-targets) for example `['javascript', 'python']`. By default every language that supports the operation's protocol is shown.
 
 ## Examples
 
