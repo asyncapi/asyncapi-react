@@ -120,7 +120,7 @@ The files are then served at `/llms.txt`, `/llms-full.txt` and `/operations/<ope
 
 ```js
 const config = {
-  show: { askAi: true, operationExamples: true },
+  show: { askAi: true },
   ai: {
     markdownUrl: 'https://example.com/llms-full.txt',
     llmsTxtUrl: 'https://example.com/llms.txt',

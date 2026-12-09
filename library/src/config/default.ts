@@ -21,7 +21,7 @@ export const defaultConfig: ConfigInterface = {
     schemas: true,
     errors: true,
     askAi: false,
-    operationExamples: false,
+    operationExamples: true,
   },
   expand: {
     messageExamples: false,

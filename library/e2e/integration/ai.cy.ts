@@ -7,6 +7,7 @@ describe('AI features', () => {
   const TAB_PANEL = '[role="tabpanel"]';
   const CODE_BUTTON = /^Code$/;
   const VIEW = 'View as Markdown';
+  const PRODUCER = 'kafka.producer(';
 
   function textsOf(elements: JQuery) {
     return Cypress._.map(elements, 'textContent');
@@ -91,7 +92,7 @@ describe('AI features', () => {
             'Go',
             'Agent prompt',
           ]);
-        cy.get(TAB_PANEL).should('contain', 'kafka.producer(');
+        cy.get(TAB_PANEL).should('contain', PRODUCER);
       });
     });
 
@@ -114,9 +115,7 @@ describe('AI features', () => {
         cy.get('button[aria-label="Copy code"]').click();
         cy.contains('Copied').should('exist');
       });
-      cy.get('@copy')
-        .its('firstCall.args.0')
-        .should('include', 'kafka.producer(');
+      cy.get('@copy').its('firstCall.args.0').should('include', PRODUCER);
     });
 
     it('fall back to the agent prompt for unsupported protocols', () => {
@@ -128,6 +127,16 @@ describe('AI features', () => {
         cy.get(TAB).should('have.length', 1);
         cy.get(TAB_PANEL).should('contain', 'turnOn');
       });
+    });
+  });
+
+  describe('AsyncAPI 2.x', () => {
+    it('converts the document to generate code samples', () => {
+      cy.visit('/e2e/sites/standalone-ai-v2.html');
+      cy.contains('Accounts').should('exist');
+      cy.contains('button', CODE_BUTTON).click();
+      cy.get(TAB).first().should('have.text', 'JavaScript');
+      cy.get(TAB_PANEL).should('contain', PRODUCER);
     });
   });
 });

@@ -343,10 +343,15 @@ describe('Operation with AI features', () => {
     );
   }
 
-  test('shows neither by default', async () => {
-    await renderDocument({});
+  test('can turn both off', async () => {
+    await renderDocument({ show: { askAi: false, operationExamples: false } });
     expect(screen.queryByRole('button', { name: TRIGGER })).toBeNull();
     expect(screen.queryAllByRole('button', { name: CODE_SAMPLES })).toEqual([]);
+  });
+
+  test('hides the operation menus by default', async () => {
+    await renderDocument({});
+    expect(screen.queryByRole('button', { name: TRIGGER })).toBeNull();
   });
 
   test('shows a menu per operation with show.askAi', async () => {
@@ -355,8 +360,8 @@ describe('Operation with AI features', () => {
     expect(screen.getByRole('button', { name: 'Ask AI' })).toBeDefined();
   });
 
-  test('adds code to the message examples with show.operationExamples', async () => {
-    await renderDocument({ show: { operationExamples: true } });
+  test('adds code to the message examples by default', async () => {
+    await renderDocument({});
     const buttons = screen.getAllByRole('button', { name: CODE_SAMPLES });
     expect(buttons).toHaveLength(4);
     buttons.forEach((button) => {

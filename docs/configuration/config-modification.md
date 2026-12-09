@@ -64,14 +64,14 @@ interface ConfigInterface {
 - **show?: Partial<ShowConfig>**
 
   This field contains configuration responsible for rendering specific parts of the AsyncAPI component.
-  The `sidebar` and `messageExamples` fields are set to `false` by default. The default for all other fields is `true`.
+  The `sidebar`, `messageExamples` and `askAi` fields are set to `false` by default. The default for all other fields is `true`.
 
   The examples for messages shown within an operation are always displayed. To also show examples for the
   standalone messages in the "Messages" section, set `messageExamples` to `true`.
 
-  Set `askAi` to `true` to show an "Ask AI" menu above the document. It opens the document in AI chats, adds its MCP server to editors (when `ai.mcpServer` is set), and views or copies it as Markdown. The Markdown has the same sections this config shows. Each operation also gets a small "Ask AI" menu next to its heading, with the same chat and Markdown actions for that operation and a "Copy agent prompt" item. `askAi` is set to `false` by default.
+  Set `askAi` to `true` to show an "Ask AI" menu above the document. It opens the document in AI chats, adds its MCP server to editors (when `ai.mcpServer` is set), and views or copies it as Markdown. The Markdown has the same sections this config shows. Each operation also gets a small "Ask AI" menu next to its heading, with the same chat and Markdown actions for that operation and a "Copy agent prompt" item. `askAi` is set to `false` by default, because the menus link to third-party AI services.
 
-  Set `operationExamples` to `true` to add a collapsed "Code" section to each operation's Examples box, under Payload and Headers. It has one tab per language with code that implements the operation as the document describes it, and an "Agent prompt" tab with instructions for an AI agent. Code samples come from [asyncsnippet](https://www.npmjs.com/package/asyncsnippet), which currently covers WebSocket and Kafka; for other protocols the panel shows only the agent prompt. `operationExamples` is set to `false` by default.
+  `operationExamples` adds a collapsed "Code" section to each operation's Examples box, under Payload and Headers. It has one tab per language with code that implements the operation as the document describes it, and an "Agent prompt" tab with instructions for an AI agent. Code samples come from [asyncsnippet](https://www.npmjs.com/package/asyncsnippet), which currently covers WebSocket and Kafka; for other protocols the section shows only the agent prompt. `operationExamples` is set to `true` by default; set it to `false` to hide the section.
 
 - **sidebar?: Partial<SideBarConfig>**
 

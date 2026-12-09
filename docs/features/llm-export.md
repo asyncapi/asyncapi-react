@@ -8,7 +8,7 @@ The component can make your AsyncAPI documentation easy to use with AI chats, co
 - A **"Code" section** in each operation's examples shows code that implements the operation, in several languages, and an agent prompt.
 - **Markdown and [llms.txt](https://llmstxt.org/) generators** turn a document into files you can host next to your docs, so AI tools can read them by URL.
 
-Everything is off by default. Turn the UI on with the [`show.askAi` and `show.operationExamples`](../configuration/config-modification.md) options.
+The Code section is shown by default; hide it with [`show.operationExamples`](../configuration/config-modification.md) set to `false`. The "Ask AI" menus link to third-party AI services, so they are off by default; turn them on with [`show.askAi`](../configuration/config-modification.md).
 
 ## The "Ask AI" menus
 
@@ -38,12 +38,11 @@ The Markdown has the same sections as the rendered docs: it follows the `show` o
 
 ## Code samples and agent prompts
 
-Set `show.operationExamples` to `true`:
+The Code section is shown by default. Hide it with `show.operationExamples: false`, or limit the languages:
 
 ```js
 const config = {
-  show: { operationExamples: true },
-  examples: { languages: ['javascript', 'python'] }, // optional
+  examples: { languages: ['javascript', 'python'] },
 };
 ```
 
