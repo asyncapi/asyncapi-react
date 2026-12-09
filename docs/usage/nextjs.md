@@ -142,7 +142,14 @@ const SPEC_URL = 'https://example.com/asyncapi.yaml';
 let files: ReturnType<typeof generateLlmsFilesFromSpec> | undefined;
 
 function getFiles() {
-  files ??= generateLlmsFilesFromSpec({ url: SPEC_URL }, { baseUrl: BASE_URL });
+  files ??= generateLlmsFilesFromSpec(
+    { url: SPEC_URL },
+    { baseUrl: BASE_URL },
+  ).catch((error: unknown) => {
+    // Forget a failed fetch so the next request tries again.
+    files = undefined;
+    throw error;
+  });
   return files;
 }
 

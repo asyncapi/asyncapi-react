@@ -58,6 +58,8 @@ Code is generated only when the section is opened. Set `expand.operationExamples
 
 Code samples come from [asyncsnippet](https://www.npmjs.com/package/asyncsnippet). They implement the operation **as the document describes your application**: for a `send` operation the code sends the message, for a `receive` operation it subscribes and handles messages. AsyncAPI 2.x documents are converted to 3.x first, so `publish` and `subscribe` follow the same rule.
 
+For an operation that expects a reply, the code sends the request but does not handle the reply yet, and the Code section says so. The agent prompt for those operations is built from the operation's Markdown, which describes the reply.
+
 Values the document does not define, such as credentials or channel parameters without examples, are filled with placeholders like `<streetlightId>`, and a comment at the top of the code lists them.
 
 | Protocol                                  | Languages and libraries                                                                                                                 |

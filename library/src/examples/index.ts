@@ -105,6 +105,10 @@ function findOperation(
  * are converted to 3.x first. Operations over protocols asyncsnippet does not
  * cover yet get no samples, and an agent prompt built from their Markdown.
  *
+ * asyncsnippet does not handle replies yet: for an operation that expects a
+ * reply, the samples only send the request, and the agent prompt is built
+ * from the operation's Markdown, which describes the reply.
+ *
  * `operation` is the operation model or its ID. Throws if no operation has
  * that ID.
  */
@@ -134,9 +138,14 @@ export function getOperationExamples(
   const samples: CodeSample[] = [];
   const skipped: SkippedSample[] = [];
   let agentPrompt: string | undefined;
+  // asyncsnippet's prompt leaves out the reply, so use our Markdown prompt.
+  const useSnippetPrompt = !found.reply();
 
   targets.forEach((target) => {
     if (target.key === AGENT_TARGET) {
+      if (!useSnippetPrompt) {
+        return;
+      }
       try {
         agentPrompt = snippet.convert(operationId, target.key, target.default);
       } catch {

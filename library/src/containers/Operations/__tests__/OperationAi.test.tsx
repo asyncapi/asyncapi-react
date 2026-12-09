@@ -8,7 +8,11 @@ import { AsyncAPIDocumentInterface } from '@asyncapi/parser';
 
 import AsyncApiComponent from '../../..';
 import { OperationAskAiMenu } from '../OperationAskAiMenu';
-import { EXAMPLES_STATUS, OperationExamples } from '../OperationExamples';
+import {
+  EXAMPLES_STATUS,
+  OperationExamples,
+  REPLY_NOTE,
+} from '../OperationExamples';
 import { STATUS } from '../../AsyncApi/askAiItems';
 import { ConfigContext, SpecificationContext } from '../../../contexts';
 import { ConfigInterface } from '../../../config';
@@ -18,6 +22,7 @@ import { operationToMarkdown } from '../../../markdown';
 import streetlightsKafka from '../../../__tests__/docs/v3/streetlights-kafka.json';
 import streetlightsMqtt from '../../../__tests__/docs/v3/streetlights-mqtt.json';
 import websocketGemini from '../../../__tests__/docs/v3/websocket-gemini.json';
+import websocketRequestReply from '../../../__tests__/docs/v3/websocket-request-reply.json';
 
 jest.mock('use-resize-observer', () => ({
   __esModule: true,
@@ -287,6 +292,17 @@ describe('OperationExamples', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Python' }));
     expect(screen.queryByLabelText('Library')).toBeNull();
+  });
+
+  test('says when the code does not handle the reply', async () => {
+    const requestReply = await parse(websocketRequestReply);
+    show(requestReply, 'pingPong', { expand: { operationExamples: true } });
+    expect(screen.getByText(REPLY_NOTE)).toBeDefined();
+  });
+
+  test('has no reply note for one-way operations', () => {
+    show(kafka, TURN_ON, { expand: { operationExamples: true } });
+    expect(screen.queryByText(REPLY_NOTE)).toBeNull();
   });
 
   test('explains when the protocol has no samples yet', () => {

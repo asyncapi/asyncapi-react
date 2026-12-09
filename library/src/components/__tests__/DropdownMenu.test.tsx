@@ -146,4 +146,45 @@ describe('DropdownMenu', () => {
       .getAllByRole('menuitem')
       .forEach((item) => expect(item.getAttribute('tabindex')).toBe('-1'));
   });
+
+  describe('inside a shadow DOM', () => {
+    function renderInShadowRoot() {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const container = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).appendChild(container);
+      render(
+        <DropdownMenu
+          label={TRIGGER}
+          sections={[
+            [
+              { id: 'first', label: 'First' },
+              { id: 'second', label: 'Second' },
+            ],
+          ]}
+        />,
+        { container },
+      );
+      const query = (selector: string) => container.querySelector(selector)!;
+      const shadowRoot = host.shadowRoot!;
+      fireEvent.click(query('button[aria-haspopup="menu"]'));
+      return { query, shadowRoot };
+    }
+
+    test('stays open on a click inside', () => {
+      const { query } = renderInShadowRoot();
+      fireEvent.mouseDown(query('[role="menuitem"]'));
+      expect(query('[role="menu"]')).not.toBeNull();
+    });
+
+    test('moves focus from the focused item', () => {
+      const { query, shadowRoot } = renderInShadowRoot();
+      const items =
+        query('[role="menu"]').querySelectorAll('[role="menuitem"]');
+      expect(shadowRoot.activeElement).toBe(items[0]);
+
+      fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+      expect(shadowRoot.activeElement).toBe(items[1]);
+    });
+  });
 });

@@ -79,7 +79,14 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
       return undefined;
     }
     const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
+      const root = rootRef.current;
+      // In a shadow DOM (the web component), `event.target` is the host
+      // element, so check the event's path instead.
+      const inside =
+        !!root &&
+        (event.composedPath().includes(root) ||
+          root.contains(event.target as Node));
+      if (!inside) {
         setOpen(false);
       }
     };
@@ -95,9 +102,14 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
   };
 
   const onMenuKeyDown = (event: React.KeyboardEvent) => {
-    const current = itemRefs.current.findIndex(
-      (item) => item === document.activeElement,
-    );
+    // Inside a shadow DOM (the web component), `document.activeElement` is
+    // the host element; the shadow root knows the focused item.
+    const root = rootRef.current?.getRootNode() as
+      | Document
+      | ShadowRoot
+      | undefined;
+    const focused = root?.activeElement ?? document.activeElement;
+    const current = itemRefs.current.findIndex((item) => item === focused);
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();

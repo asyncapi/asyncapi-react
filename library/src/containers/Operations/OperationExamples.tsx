@@ -16,6 +16,9 @@ interface Props {
 export const AGENT_TAB = 'agent';
 export const CODE_LABEL = 'Code';
 
+export const REPLY_NOTE =
+  "This code sends the request but doesn't handle the reply yet. The agent prompt describes the reply.";
+
 export const EXAMPLES_STATUS = {
   copied: 'Copied',
   copyFailed: 'Copy failed',
@@ -197,6 +200,9 @@ const OperationExamplesBody: React.FunctionComponent<Props> = ({
         <p className="mb-4 text-sm text-gray-300">
           {emptyNote(operation, examples.skipped)}
         </p>
+      )}
+      {examples.samples.length > 0 && operation.reply() && (
+        <p className="mb-4 text-sm text-gray-300">{REPLY_NOTE}</p>
       )}
       <div
         role="tablist"

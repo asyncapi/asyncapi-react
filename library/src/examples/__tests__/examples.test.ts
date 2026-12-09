@@ -6,6 +6,7 @@ import { toV3Document } from '../v3Document';
 import streetlightsKafka from '../../__tests__/docs/v3/streetlights-kafka.json';
 import streetlightsMqtt from '../../__tests__/docs/v3/streetlights-mqtt.json';
 import websocketGemini from '../../__tests__/docs/v3/websocket-gemini.json';
+import websocketRequestReply from '../../__tests__/docs/v3/websocket-request-reply.json';
 
 const KAFKAJS = 'javascript/kafkajs';
 const MARKDOWN = 'markdown';
@@ -113,6 +114,18 @@ describe('getOperationExamples', () => {
     expect(examples.agentPromptSource).toBe('asyncsnippet');
     expect(examples.agentPrompt).toContain('You are an AI agent');
     expect(examples.agentPrompt).toContain('turnOn');
+  });
+
+  test('describes the reply itself when the operation expects one', async () => {
+    const doc = await parse(websocketRequestReply);
+    const examples = getOperationExamples(doc, 'pingPong');
+
+    // asyncsnippet's samples still send the request.
+    expect(examples.samples.map((s) => s.id)).toContain('javascript/ws');
+    // Its prompt leaves out the reply, so the Markdown prompt is used.
+    expect(examples.agentPromptSource).toBe(MARKDOWN);
+    expect(examples.agentPrompt).toContain('## Reply');
+    expect(examples.agentPrompt).toContain('pong');
   });
 
   test('never leaks parser-private fields into samples', () => {
