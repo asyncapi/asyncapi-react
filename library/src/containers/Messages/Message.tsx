@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageInterface } from '@asyncapi/parser';
+import { MessageInterface, OperationInterface } from '@asyncapi/parser';
 
 import { MessageExample } from './MessageExample';
 import {
@@ -23,6 +23,8 @@ interface Props {
   messageName?: string;
   index?: number | string;
   showExamples?: boolean;
+  /** Adds code samples for this operation to the examples. */
+  operation?: OperationInterface;
 }
 
 export const Message: React.FunctionComponent<Props> = ({
@@ -30,6 +32,7 @@ export const Message: React.FunctionComponent<Props> = ({
   messageName,
   index,
   showExamples = false,
+  operation,
 }) => {
   const config = useConfig();
 
@@ -173,7 +176,7 @@ export const Message: React.FunctionComponent<Props> = ({
 
       {showExamples && (
         <div className="panel-item--right px-8">
-          <MessageExample message={message} />
+          <MessageExample message={message} operation={operation} />
         </div>
       )}
     </div>

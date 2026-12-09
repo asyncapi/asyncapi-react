@@ -20,9 +20,12 @@ export const defaultConfig: ConfigInterface = {
     messageExamples: false,
     schemas: true,
     errors: true,
+    askAi: false,
+    operationExamples: true,
   },
   expand: {
     messageExamples: false,
+    operationExamples: false,
   },
   sidebar: {
     showServers: 'byDefault',
