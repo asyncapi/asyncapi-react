@@ -38,9 +38,9 @@ library/src/
     registry.ts                  # protocol → generators, user overrides
     generators/{http,ws,mqtt,kafka,amqp,generic}.ts
   helpers/clipboard.ts           # copy and download, SSR-safe
-  components/{CopyButton,DownloadButton,CodeTabs}.tsx
+  components/{DropdownMenu,CodeTabs,icons}.tsx
   containers/Operations/OperationExamples.tsx
-  containers/AsyncApi/ExportActions.tsx   # document-level buttons
+  containers/AsyncApi/AskAiMenu.tsx       # document-level "Ask AI" menu
 ```
 
 ### Public API (exported from `index.ts` and `without-parser.ts`)
@@ -50,6 +50,8 @@ documentToMarkdown(doc, opts?): string
 operationToMarkdown(doc, operation, opts?): string
 generateLlmsFiles(doc, { baseUrl, perOperation?: boolean }):
   Record<string, string>   // 'llms.txt', 'llms-full.txt', 'operations/<id>.md'
+generateLlmsFilesFromSpec(spec | { url }, options?): Promise<Record<string, string>>
+  // parses with the component's parser setup; main entry only, throws AsyncApiParseError
 getOperationExamples(doc, operation, opts?): {
   agentPrompt: string;
   samples: { id; label; language; code }[];
@@ -91,11 +93,19 @@ How it gets delivered:
 
 - **Docs:** recipes for a Next.js `app/llms.txt/route.ts`, a static build script, and Express.
 - **Playground:** a "Download llms.txt" button.
-- **Discovery (optional):** a `config.llmsTxtUrl` that renders a small visible link.
+- **Discovery (optional):** `config.ai.llmsTxtUrl` adds an "Open llms.txt" item to the "Ask AI" menu.
 
 ### 3.3 Example Request panel (per operation)
 
-`OperationExamples.tsx` sits after the messages block in `Operation`. It uses the dark right-hand panel style that `MessageExample.tsx` already uses, with tabs for **Agent prompt**, one per **language**, and **Markdown**. Each tab has Copy and Download buttons.
+`OperationExamples.tsx` sits after the messages block in `Operation`. It uses the dark right-hand panel style that `MessageExample.tsx` already uses, with tabs for **Agent prompt** and one per **language**. Copying the shown code is a single icon button on the tab.
+
+Each operation also gets a **small "Ask AI" dropdown** next to its heading, reusing `DropdownMenu` in a compact size. It offers the same actions as the document-level menu, scoped to that operation:
+
+- Open in ChatGPT / Claude, pointing at the operation's own Markdown (`operations/<id>.md` under `ai.markdownUrl`'s folder when hosted, otherwise copied for pasting).
+- View / Copy / Download as Markdown, using `operationToMarkdown`.
+- Copy agent prompt, from `getOperationExamples`.
+
+The MCP install items stay on the document-level menu only, since the MCP server covers the whole API.
 
 **`OperationExampleContext`** (built once per operation and shared by every generator) contains:
 
@@ -123,8 +133,8 @@ Generators are plain string templates, so no new runtime dependencies. Users can
 
 ### 3.4 Copy and download
 
-- **Document level:** `ExportActions` sits in the Info header (or the sidebar) with "Copy as Markdown" and "Download .md".
-- **Operation level:** the buttons in the panel tabs.
+- **Document level:** an "Ask AI" dropdown above the document (`AskAiMenu`) with "Open in ChatGPT/Claude", MCP install links for Cursor and VS Code when an MCP server is configured, and "View / Copy / Download as Markdown".
+- **Operation level:** the compact "Ask AI" dropdown on each operation (see 3.3). Decided on 2026-12-09 instead of separate Copy and Download buttons.
 - **`helpers/clipboard.ts`:**
     - It uses `navigator.clipboard`, falling back to a hidden `<textarea>` with `execCommand` when there's no secure context.
     - Downloads use a `Blob` with an `<a download>` link.
@@ -133,14 +143,14 @@ Generators are plain string templates, so no new runtime dependencies. Users can
 ### 3.5 Config additions (`library/src/config/config.ts`)
 
 ```ts
-show: { …, markdownExport?: boolean; operationExamples?: boolean }
+show: { …, askAi?: boolean; operationExamples?: boolean }
 examples?: {
   languages?: string[];                       // filter by generator id
   generators?: CodeSampleGenerator[];         // add or override
   agentPrompt?: boolean | ((ctx) => string);
 }
 markdown?: { schemaDepth?: number; filename?: (doc) => string }
-llmsTxtUrl?: string
+ai?: { label?; markdownUrl?; llmsTxtUrl?; chatProviders?; mcpServer? }
 ```
 
 These config keys pass straight through the web component, which only needs a docs update.
@@ -161,7 +171,7 @@ These config keys pass straight through the web component, which only needs a do
     - The send/receive direction for v2 against v3 in every generator.
     - Fence escaping.
 - **Component tests:** the panel renders and respects the `show` flags. Clipboard is mocked.
-- **Cypress e2e** on the standalone bundle: Copy and Download work, and the tabs switch.
+- **Cypress e2e** on the standalone bundle: the document and operation "Ask AI" menus work, and the tabs switch.
 
 ## 6. Delivery plan
 
@@ -170,7 +180,7 @@ These config keys pass straight through the web component, which only needs a do
 | 1 | `markdown/` core, schema tables, tests | Dec 15 |
 | 2 | `llms/` generator, clipboard helper, document-level export buttons | Dec 20 |
 | 3 | `examples/` context and registry, HTTP/WS/MQTT/Kafka/AMQP generators, agent prompt | Dec 27 (**draft PR**) |
-| 4 | `OperationExamples` panel, config, playground toggle | Jan 5 |
+| 4 | `OperationExamples` panel, compact per-operation "Ask AI" menu, config, playground toggle | Jan 5 |
 | 5 | Docs (`docs/features/llm-export.md`, Next.js llms.txt recipe), e2e, review fixes | Jan 17 → merge by Jan 31 |
 
 ## 7. Questions for maintainers

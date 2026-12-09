@@ -6,7 +6,8 @@ export const defaultConfig = `{
     "servers": true,
     "messages": true,
     "schemas": true,
-    "errors": true
+    "errors": true,
+    "askAi": true
   },
   "expand":{
     "messageExamples": false

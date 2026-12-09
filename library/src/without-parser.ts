@@ -6,6 +6,8 @@ export {
   schemaToMarkdown,
   schemaToRows,
 } from './markdown';
+export { generateLlmsFiles, generateLlmsTxt } from './llms';
+export type { LlmsFiles, LlmsOptions } from './llms';
 export type {
   MarkdownOptions,
   SchemaRow,

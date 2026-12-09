@@ -20,6 +20,7 @@ interface ConfigInterface {
     messageExamples?: boolean;
     schemas?: boolean;
     errors?: boolean;
+    askAi?: boolean;
   };
   expand?: {
     messageExamples?: boolean;
@@ -37,6 +38,17 @@ interface ConfigInterface {
   requestLabel?: string;
   replyLabel?: string;
   extensions?: Record<string, React.ComponentType<ExtensionComponentProps>>;
+  markdown?: {
+    schemaDepth?: number;
+    filename?: (document: AsyncAPIDocumentInterface) => string;
+  };
+  ai?: {
+    label?: string;
+    markdownUrl?: string;
+    llmsTxtUrl?: string;
+    chatProviders?: ('chatgpt' | 'claude')[];
+    mcpServer?: { name: string; url: string };
+  };
 }
 ```
 
@@ -52,6 +64,8 @@ interface ConfigInterface {
 
   The examples for messages shown within an operation are always displayed. To also show examples for the
   standalone messages in the "Messages" section, set `messageExamples` to `true`.
+
+  Set `askAi` to `true` to show an "Ask AI" menu above the document. It opens the document in AI chats, adds its MCP server to editors (when `ai.mcpServer` is set), and views, copies or downloads it as Markdown. The Markdown has the same sections this config shows. `askAi` is set to `false` by default.
 
 - **sidebar?: Partial<SideBarConfig>**
 
@@ -105,6 +119,22 @@ interface ConfigInterface {
 
   This field contains configuration responsible for adding custom extension components.
   This field will contain default components.
+
+- **markdown?: MarkdownConfig**
+
+  This field configures the Markdown that the "Ask AI" menu (`show.askAi`) views, copies and downloads.
+  `schemaDepth` sets how many levels of nested schema properties are listed. It is set to `5` by default.
+  `filename` returns the name of the downloaded file. By default the name is built from the document title and version, for example `streetlights-api-1.0.0.md`.
+
+- **ai?: AiConfig**
+
+  This field configures the "Ask AI" menu enabled by `show.askAi`. The component cannot serve files, so every URL here points to files you host yourself, for example the ones `generateLlmsFiles` creates.
+
+    - `label`: the menu label. It is set to `Ask AI` by default.
+    - `markdownUrl`: the URL of this document's Markdown, for example `llms-full.txt`. "View as Markdown" opens it, and "Open in ChatGPT" and "Open in Claude" ask the assistant to read it. Without `markdownUrl`, "View as Markdown" shows the Markdown built in the browser in a temporary tab. Without `markdownUrl` or `llmsTxtUrl`, the chat items copy the Markdown so the user can paste it into the chat. The hosted file is whatever you generated, so keep it in sync with the spec; "Copy as Markdown" and "Download as Markdown" always use the Markdown built in the browser.
+    - `llmsTxtUrl`: the URL of this document's [llms.txt](https://llmstxt.org/). It adds an "Open llms.txt" item, and chats read it when `markdownUrl` is not set.
+    - `chatProviders`: the chats to offer. It is set to `['chatgpt', 'claude']` by default.
+    - `mcpServer`: the name and URL of a remote MCP server for this API's docs. It adds "Add to Cursor", "Add to VS Code" and "Add to other AI tools (MCP)". The last one copies an `mcpServers` config entry.
 
 ## Examples
 

@@ -1,0 +1,1098 @@
+# Streetlights API 1.0.0
+
+The Smartylighting Streetlights API allows you to remotely manage the city lights.
+
+### Check out its awesome features:
+
+* Turn a specific streetlight on/off 🌃
+* Dim a specific streetlight 😎
+* Receive real-time information about environmental lighting conditions 📈
+
+- AsyncAPI version: 2.6.0
+- ID: `urn:com:smartylighting:streetlights:server`
+- Default content type: `application/json`
+- License: [Apache 2.0](http://www.apache.org/licenses/LICENSE-2.0.html)
+- Terms of service: http://asyncapi.org/terms/
+- Contact: API Support, http://www.asyncapi.org/support, support@asyncapi.org
+
+**External docs:** [Find more info here](https://example.com)
+
+**Tags:** `root-tag1`, `root-tag2` (Description 2), `root-tag3`, `root-tag4` (Description 4), `root-tag5`
+
+## Extensions
+
+```json
+{
+  "x-x": "AsyncAPISpec"
+}
+```
+
+## Servers
+
+### `production`
+
+- URL: `api.streetlights.smartylighting.com:{port}`
+- Protocol: mqtt
+
+Private server that requires authorization.
+Once the socket is open you can subscribe to private-data channels by sending an authenticated subscribe request message.
+
+The API client must request an authentication "token" via the following REST API endpoint "GetWebSocketsToken" to connect to WebSockets Private endpoints. For more details read https://support.kraken.com/hc/en-us/articles/360034437672-How-to-retrieve-a-WebSocket-authentication-token-Example-code-in-Python-3
+
+The resulting token must be provided in the "token" field of any new private WebSocket feed subscription: 
+\`\`\`json
+{
+  "event": "subscribe",
+  "subscription":
+  {
+    "name": "ownTrades",
+    "token": "WW91ciBhdXRoZW50aWNhdGlvbiB0b2tlbiBnb2VzIGhlcmUu"
+  }
+}
+\`\`\`
+
+\`\`\`elixir
+defmodule Hello do
+  def world do
+    IO.puts("hello")
+  end
+end
+\`\`\`
+
+#### URL variables
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `port` | string | yes | Secure connection (TLS) is available through port 8883. | one of: `"1883"`, `"8883"`; default: `"1883"` |
+
+#### Security
+
+Any one of the following options is accepted:
+
+**Option 1**
+
+- `apiKey`: Provide your API key as the user and leave the password empty.
+    - In: user
+
+**Option 2**
+
+- `oauth2`: Flows to support OAuth 2.0
+    - Required scopes: `streetlights:on`, `streetlights:off`, `streetlights:dim`
+    - Implicit flow
+        - Authorization URL: https://authserver.example/auth
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+    - Password flow
+        - Token URL: https://authserver.example/token
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+    - Client credentials flow
+        - Token URL: https://authserver.example/token
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+    - Authorization code flow
+        - Authorization URL: https://authserver.example/auth
+        - Token URL: https://authserver.example/token
+        - Refresh URL: https://authserver.example/refresh
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+
+**Option 3**
+
+- `openIdConnect`
+    - OpenID Connect URL: https://authserver.example/.well-known
+
+**Tags:** `env:production`
+
+### `dummy-mqtt`
+
+- URL: `mqtt://localhost`
+- Protocol: mqtt
+
+Private server
+
+\`\`\`csharp
+using System;
+
+namespace HelloWorld
+{
+  class Program
+  {
+    static void Main(string[] args)
+    {
+      Console.WriteLine("Hello World!");    
+    }
+  }
+}
+\`\`\`
+
+#### Bindings
+
+**mqtt** (binding version 0.1.0)
+
+```json
+{
+  "clientId": "guest",
+  "cleanSession": false,
+  "keepAlive": 60,
+  "lastWill": {
+    "topic": "smartylighting/streetlights/1/0/lastwill",
+    "qos": 1,
+    "message": "so long and thanks for all the fish",
+    "retain": false
+  }
+}
+```
+
+### `dummy-amqp`
+
+- URL: `amqp://localhost:{port}`
+- Protocol: amqp 0.9.1
+
+dummy AMQP broker
+
+#### URL variables
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `port` | string | yes |  | one of: `"15672"`, `"5672"` |
+
+### `dommy-kafka`
+
+- URL: `http://localhost:{port}`
+- Protocol: kafka
+
+dummy Kafka broker
+
+#### URL variables
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `port` | string | yes |  | default: `"9092"` |
+
+#### Security
+
+- No authentication
+    - security.protocol: `PLAINTEXT`
+
+## Operations
+
+### SUB `smartylighting/streetlights/1/0/event/{streetlightId}/lighting/measured` (receiveLightMeasurement)
+
+The application sends this message. Clients receive it by subscribing to the channel.
+
+Receive information about environmental lighting conditions of a particular streetlight.
+
+The topic on which measured values may be produced and consumed.
+
+- Operation ID: `receiveLightMeasurement`
+- Channel: `smartylighting/streetlights/1/0/event/{streetlightId}/lighting/measured`
+- Available on servers: `production`, `dommy-kafka`
+
+**External docs:** [Find more info here](https://example.com)
+
+#### Channel parameters
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `streetlightId` | string | yes | The ID of the streetlight. | location: `$message.payload#/user/id` |
+
+#### Operation bindings
+
+**mqtt** (binding version 0.1.0)
+
+```json
+{
+  "qos": 1
+}
+```
+
+**http**
+
+```json
+{
+  "type": "request",
+  "method": "GET",
+  "query": {
+    "type": "object",
+    "required": [
+      "companyId"
+    ],
+    "properties": {
+      "companyId": {
+        "type": "number",
+        "minimum": 1,
+        "description": "The Id of the company."
+      }
+    },
+    "additionalProperties": false
+  }
+}
+```
+
+**kafka**
+
+```json
+{
+  "clientId": "my-app-id"
+}
+```
+
+#### Channel extensions
+
+```json
+{
+  "x-security": {
+    "tokenUrl": "https://authserver.example/token",
+    "scopes": {
+      "streetlights:on": "Ability to switch lights on",
+      "streetlights:off": "Ability to switch lights off",
+      "streetlights:dim": "Ability to dim the lights"
+    }
+  }
+}
+```
+
+#### Message
+
+##### lightMeasured (Light measured)
+
+Inform about environmental lighting conditions for a particular streetlight.
+
+- Message ID: `lightMeasured Message ID`
+- Content type: `application/json`
+- Correlation ID: `$message.payload#/sentAt` (Data from message payload used as correlation ID)
+
+**External docs:** [https://www.asyncapi.com/](https://www.asyncapi.com/)
+
+###### Headers
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `my-app-header` | integer | yes |  | 0 <= value <= 100 |
+
+###### Payload
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `lumens` | integer oneOf | yes | Light intensity measured in lumens. | write-only |
+| `lumens.oneOf[0]` | restricted any |  |  | 0 <= value <= 5 |
+| `lumens.oneOf[1]` | restricted any |  |  | 10 <= value <= 20 |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `ifElseThen` | integer |  |  | 1 <= value <= 1000 |
+| `dependencies` | object |  |  |  |
+| `dependencies.name` | string | yes |  |  |
+| `dependencies.credit_card` | integer |  |  |  |
+| `dependencies.billing_address` | string |  |  |  |
+| `dependencies.schema_dependency` | string |  |  |  |
+| `anySchema` | any |  |  |  |
+| `cannotBeDefined` | never |  |  |  |
+| `restrictedAny` | restricted any |  |  | 1 <= value <= 1000 |
+
+###### Headers examples
+
+**Example 1**
+
+```json
+{
+  "my-app-header": 12
+}
+```
+
+**Example 2**
+
+```json
+{
+  "my-app-header": 13
+}
+```
+
+###### Payload examples
+
+**Example 1**
+
+```json
+{
+  "lumens": 1,
+  "sentAt": "2020-01-31T13:24:53Z"
+}
+```
+
+**Example 2**
+
+```json
+{
+  "lumens": 3,
+  "sentAt": "2020-10-31T13:24:53Z"
+}
+```
+
+###### Bindings
+
+**mqtt** (binding version 0.1.0)
+
+```json
+{}
+```
+
+###### Extensions
+
+```json
+{
+  "x-schema-extensions-as-object": {
+    "type": "object",
+    "properties": {
+      "prop1": {
+        "type": "string"
+      },
+      "prop2": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "x-schema-extensions-as-primitive": "dummy",
+  "x-schema-extensions-as-array": [
+    "item1",
+    "item2"
+  ]
+}
+```
+
+### PUB `smartylighting/streetlights/1/0/action/{streetlightId}/turn/on` (turnOn)
+
+The application receives this message. Clients send (publish) it to the channel.
+
+- Operation ID: `turnOn`
+- Channel: `smartylighting/streetlights/1/0/action/{streetlightId}/turn/on`
+- Available on servers: `production`, `dummy-amqp`
+
+**External docs:** [Find more info here](https://example.com)
+
+#### Channel parameters
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `streetlightId` | string | yes | The ID of the streetlight. | location: `$message.payload#/user/id` |
+
+#### Additional security requirements
+
+- `oauth2`: Flows to support OAuth 2.0
+    - Required scopes: `streetlights:on`
+    - Implicit flow
+        - Authorization URL: https://authserver.example/auth
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+    - Password flow
+        - Token URL: https://authserver.example/token
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+    - Client credentials flow
+        - Token URL: https://authserver.example/token
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+    - Authorization code flow
+        - Authorization URL: https://authserver.example/auth
+        - Token URL: https://authserver.example/token
+        - Refresh URL: https://authserver.example/refresh
+        - Scopes: `streetlights:on` (Ability to switch lights on), `streetlights:off` (Ability to switch lights off), `streetlights:dim` (Ability to dim the lights)
+
+#### Operation bindings
+
+**kafka**
+
+```json
+{
+  "clientId": "my-app-id"
+}
+```
+
+#### Message
+
+##### turnOnOff (Turn on/off)
+
+Command a particular streetlight to turn the lights on or off.
+
+- Content type: `application/json`
+
+###### Headers
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `Etag` | string |  | The RFC7232 ETag header field in a response provides the current entity- tag for the selected resource. An entity-tag is an opaque identifier for different versions of a resource over time, regardless whether multiple versions are valid at the same time. An entity-tag consists of an opaque quoted string, possibly prefixed by a weakness indicator. |  |
+| `Cache-Control` | string |  | The Cache-Control HTTP header holds directives (instructions) for caching in request. |  |
+| `x-parser-schema-id` | any |  |  |  |
+
+###### Payload
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `command` | string |  | Whether to turn on or off the light. | one of: `"on"`, `"off"` |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `arrayRank` | object |  |  |  |
+| `arrayRank.valueRank` | integer oneOf |  | This Attribute indicates whether the val Attribute of the datapoint is an array and how many dimensions the array has. | default: `-1` |
+| `arrayRank.valueRank.oneOf[0]` | number |  | Scalar: The value is not an array. | const: `-1` |
+| `arrayRank.valueRank.oneOf[1]` | number |  | OneOrMoreDimensions: The value is an array with one or more dimensions. | const: `0` |
+| `arrayRank.valueRank.oneOf[2]` | number |  | OneDimension: The value is an array with one dimension. | const: `1` |
+| `arrayRank.valueRank.oneOf[3]` | number |  | The value is an array with two dimensions. | const: `2` |
+| `arrayRank.arrayDimensions` | array<integer> |  |  |  |
+| `arrayRank.arrayDimensions[]` | integer |  |  | 0 <= value |
+| `*` | string |  |  |  |
+
+###### Headers example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "Etag": "411a",
+  "Cache-Control": "no-cache, no-store, must-revalidate"
+}
+```
+
+###### Payload example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "command": "on",
+  "sentAt": "2019-08-24T14:15:22Z",
+  "arrayRank": {
+    "valueRank": 2,
+    "arrayDimensions": [
+      3,
+      5
+    ]
+  },
+  "property1": "string",
+  "property2": "string"
+}
+```
+
+### PUB `smartylighting/streetlights/1/0/action/{streetlightId}/turn/off` (publish)
+
+The application receives this message. Clients send (publish) it to the channel.
+
+- Operation ID: `publish`
+- Channel: `smartylighting/streetlights/1/0/action/{streetlightId}/turn/off`
+- Available on servers: `production`, `dummy-mqtt`, `dummy-amqp`, `dommy-kafka`
+
+#### Channel parameters
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `streetlightId` | string | yes | The ID of the streetlight. | location: `$message.payload#/user/id` |
+
+#### Operation bindings
+
+**kafka**
+
+```json
+{
+  "clientId": "my-app-id"
+}
+```
+
+#### Message
+
+##### turnOnOff (Turn on/off)
+
+Command a particular streetlight to turn the lights on or off.
+
+- Content type: `application/json`
+
+###### Headers
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `Etag` | string |  | The RFC7232 ETag header field in a response provides the current entity- tag for the selected resource. An entity-tag is an opaque identifier for different versions of a resource over time, regardless whether multiple versions are valid at the same time. An entity-tag consists of an opaque quoted string, possibly prefixed by a weakness indicator. |  |
+| `Cache-Control` | string |  | The Cache-Control HTTP header holds directives (instructions) for caching in request. |  |
+| `x-parser-schema-id` | any |  |  |  |
+
+###### Payload
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `command` | string |  | Whether to turn on or off the light. | one of: `"on"`, `"off"` |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `arrayRank` | object |  |  |  |
+| `arrayRank.valueRank` | integer oneOf |  | This Attribute indicates whether the val Attribute of the datapoint is an array and how many dimensions the array has. | default: `-1` |
+| `arrayRank.valueRank.oneOf[0]` | number |  | Scalar: The value is not an array. | const: `-1` |
+| `arrayRank.valueRank.oneOf[1]` | number |  | OneOrMoreDimensions: The value is an array with one or more dimensions. | const: `0` |
+| `arrayRank.valueRank.oneOf[2]` | number |  | OneDimension: The value is an array with one dimension. | const: `1` |
+| `arrayRank.valueRank.oneOf[3]` | number |  | The value is an array with two dimensions. | const: `2` |
+| `arrayRank.arrayDimensions` | array<integer> |  |  |  |
+| `arrayRank.arrayDimensions[]` | integer |  |  | 0 <= value |
+| `*` | string |  |  |  |
+
+###### Headers example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "Etag": "411a",
+  "Cache-Control": "no-cache, no-store, must-revalidate"
+}
+```
+
+###### Payload example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "command": "on",
+  "sentAt": "2019-08-24T14:15:22Z",
+  "arrayRank": {
+    "valueRank": 2,
+    "arrayDimensions": [
+      3,
+      5
+    ]
+  },
+  "property1": "string",
+  "property2": "string"
+}
+```
+
+### PUB `smartylighting/streetlights/1/0/action/{streetlightId}/dim` (dimLight)
+
+The application receives this message. Clients send (publish) it to the channel.
+
+- Operation ID: `dimLight`
+- Channel: `smartylighting/streetlights/1/0/action/{streetlightId}/dim`
+- Available on servers: `production`, `dummy-amqp`
+
+#### Channel parameters
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `streetlightId` | string | yes | The ID of the streetlight. | location: `$message.payload#/user/id` |
+
+#### Operation bindings
+
+**kafka**
+
+```json
+{
+  "clientId": "my-app-id"
+}
+```
+
+#### Message
+
+##### dimLight (Dim light)
+
+Command a particular streetlight to dim the lights.
+
+- Content type: `application/json`
+- Correlation ID: `$message.payload#/sentAt` (Data from message payload used as correlation ID)
+
+**External docs:** [https://www.asyncapi.com/](https://www.asyncapi.com/)
+
+**Tags:** `operation-tag1`, `operation-tag2` (Description 2), `operation-tag3`, `operation-tag4` (Description 4), `operation-tag5`
+
+###### Headers
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `my-app-header` | integer | yes |  | 0 <= value <= 100 |
+
+###### Payload
+
+**Type:** `object`
+
+**Constraints:** no additional properties
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `percentage` | integer |  | Percentage to which the light should be dimmed to. | 0 <= value <= 100; read-only |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `key` | integer |  |  |  |
+| `{^S_}` | string |  |  |  |
+| `{^I_}` | integer |  |  |  |
+
+###### Headers example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "my-app-header": 100
+}
+```
+
+###### Payload example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "percentage": 100,
+  "sentAt": "2019-08-24T14:15:22Z",
+  "key": 0
+}
+```
+
+## Messages
+
+### lightMeasured (Light measured)
+
+Inform about environmental lighting conditions for a particular streetlight.
+
+- Message ID: `lightMeasured Message ID`
+- Content type: `application/json`
+- Correlation ID: `$message.payload#/sentAt` (Data from message payload used as correlation ID)
+
+**External docs:** [https://www.asyncapi.com/](https://www.asyncapi.com/)
+
+#### Headers
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `my-app-header` | integer | yes |  | 0 <= value <= 100 |
+
+#### Payload
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `lumens` | integer oneOf | yes | Light intensity measured in lumens. | write-only |
+| `lumens.oneOf[0]` | restricted any |  |  | 0 <= value <= 5 |
+| `lumens.oneOf[1]` | restricted any |  |  | 10 <= value <= 20 |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `ifElseThen` | integer |  |  | 1 <= value <= 1000 |
+| `dependencies` | object |  |  |  |
+| `dependencies.name` | string | yes |  |  |
+| `dependencies.credit_card` | integer |  |  |  |
+| `dependencies.billing_address` | string |  |  |  |
+| `dependencies.schema_dependency` | string |  |  |  |
+| `anySchema` | any |  |  |  |
+| `cannotBeDefined` | never |  |  |  |
+| `restrictedAny` | restricted any |  |  | 1 <= value <= 1000 |
+
+#### Headers examples
+
+**Example 1**
+
+```json
+{
+  "my-app-header": 12
+}
+```
+
+**Example 2**
+
+```json
+{
+  "my-app-header": 13
+}
+```
+
+#### Payload examples
+
+**Example 1**
+
+```json
+{
+  "lumens": 1,
+  "sentAt": "2020-01-31T13:24:53Z"
+}
+```
+
+**Example 2**
+
+```json
+{
+  "lumens": 3,
+  "sentAt": "2020-10-31T13:24:53Z"
+}
+```
+
+#### Bindings
+
+**mqtt** (binding version 0.1.0)
+
+```json
+{}
+```
+
+#### Extensions
+
+```json
+{
+  "x-schema-extensions-as-object": {
+    "type": "object",
+    "properties": {
+      "prop1": {
+        "type": "string"
+      },
+      "prop2": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "x-schema-extensions-as-primitive": "dummy",
+  "x-schema-extensions-as-array": [
+    "item1",
+    "item2"
+  ]
+}
+```
+
+### LwM2mOjbects
+
+- Message ID: `LwM2mOjbects`
+- Content type: `application/json`
+
+#### Payload
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `objectLinks` | string |  |  |  |
+
+#### Payload example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "objectLinks": "lwm2m=1.1, </0/0>, </1/1>;ssid=1, </2>, </3/0>"
+}
+```
+
+### turnOnOff (Turn on/off)
+
+Command a particular streetlight to turn the lights on or off.
+
+- Message ID: `turnOnOff`
+- Content type: `application/json`
+
+#### Headers
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `Etag` | string |  | The RFC7232 ETag header field in a response provides the current entity- tag for the selected resource. An entity-tag is an opaque identifier for different versions of a resource over time, regardless whether multiple versions are valid at the same time. An entity-tag consists of an opaque quoted string, possibly prefixed by a weakness indicator. |  |
+| `Cache-Control` | string |  | The Cache-Control HTTP header holds directives (instructions) for caching in request. |  |
+| `x-parser-schema-id` | any |  |  |  |
+
+#### Payload
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `command` | string |  | Whether to turn on or off the light. | one of: `"on"`, `"off"` |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `arrayRank` | object |  |  |  |
+| `arrayRank.valueRank` | integer oneOf |  | This Attribute indicates whether the val Attribute of the datapoint is an array and how many dimensions the array has. | default: `-1` |
+| `arrayRank.valueRank.oneOf[0]` | number |  | Scalar: The value is not an array. | const: `-1` |
+| `arrayRank.valueRank.oneOf[1]` | number |  | OneOrMoreDimensions: The value is an array with one or more dimensions. | const: `0` |
+| `arrayRank.valueRank.oneOf[2]` | number |  | OneDimension: The value is an array with one dimension. | const: `1` |
+| `arrayRank.valueRank.oneOf[3]` | number |  | The value is an array with two dimensions. | const: `2` |
+| `arrayRank.arrayDimensions` | array<integer> |  |  |  |
+| `arrayRank.arrayDimensions[]` | integer |  |  | 0 <= value |
+| `*` | string |  |  |  |
+
+#### Headers example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "Etag": "411a",
+  "Cache-Control": "no-cache, no-store, must-revalidate"
+}
+```
+
+#### Payload example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "command": "on",
+  "sentAt": "2019-08-24T14:15:22Z",
+  "arrayRank": {
+    "valueRank": 2,
+    "arrayDimensions": [
+      3,
+      5
+    ]
+  },
+  "property1": "string",
+  "property2": "string"
+}
+```
+
+### dimLight (Dim light)
+
+Command a particular streetlight to dim the lights.
+
+- Message ID: `dimLight`
+- Content type: `application/json`
+- Correlation ID: `$message.payload#/sentAt` (Data from message payload used as correlation ID)
+
+**External docs:** [https://www.asyncapi.com/](https://www.asyncapi.com/)
+
+**Tags:** `operation-tag1`, `operation-tag2` (Description 2), `operation-tag3`, `operation-tag4` (Description 4), `operation-tag5`
+
+#### Headers
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `my-app-header` | integer | yes |  | 0 <= value <= 100 |
+
+#### Payload
+
+**Type:** `object`
+
+**Constraints:** no additional properties
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `percentage` | integer |  | Percentage to which the light should be dimmed to. | 0 <= value <= 100; read-only |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `key` | integer |  |  |  |
+| `{^S_}` | string |  |  |  |
+| `{^I_}` | integer |  |  |  |
+
+#### Headers example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "my-app-header": 100
+}
+```
+
+#### Payload example
+
+_This example was generated automatically from the schema._
+
+```json
+{
+  "percentage": 100,
+  "sentAt": "2019-08-24T14:15:22Z",
+  "key": 0
+}
+```
+
+## Schemas
+
+### `lightMeasuredPayload`
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `lumens` | integer oneOf | yes | Light intensity measured in lumens. | write-only |
+| `lumens.oneOf[0]` | restricted any |  |  | 0 <= value <= 5 |
+| `lumens.oneOf[1]` | restricted any |  |  | 10 <= value <= 20 |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `ifElseThen` | integer |  |  | 1 <= value <= 1000 |
+| `dependencies` | object |  |  |  |
+| `dependencies.name` | string | yes |  |  |
+| `dependencies.credit_card` | integer |  |  |  |
+| `dependencies.billing_address` | string |  |  |  |
+| `dependencies.schema_dependency` | string |  |  |  |
+| `anySchema` | any |  |  |  |
+| `cannotBeDefined` | never |  |  |  |
+| `restrictedAny` | restricted any |  |  | 1 <= value <= 1000 |
+
+### `turnOnOffPayload`
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `command` | string |  | Whether to turn on or off the light. | one of: `"on"`, `"off"` |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `arrayRank` | object |  |  |  |
+| `arrayRank.valueRank` | integer oneOf |  | This Attribute indicates whether the val Attribute of the datapoint is an array and how many dimensions the array has. | default: `-1` |
+| `arrayRank.valueRank.oneOf[0]` | number |  | Scalar: The value is not an array. | const: `-1` |
+| `arrayRank.valueRank.oneOf[1]` | number |  | OneOrMoreDimensions: The value is an array with one or more dimensions. | const: `0` |
+| `arrayRank.valueRank.oneOf[2]` | number |  | OneDimension: The value is an array with one dimension. | const: `1` |
+| `arrayRank.valueRank.oneOf[3]` | number |  | The value is an array with two dimensions. | const: `2` |
+| `arrayRank.arrayDimensions` | array<integer> |  |  |  |
+| `arrayRank.arrayDimensions[]` | integer |  |  | 0 <= value |
+| `*` | string |  |  |  |
+
+### `dimLightPayload`
+
+**Type:** `object`
+
+**Constraints:** no additional properties
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `percentage` | integer |  | Percentage to which the light should be dimmed to. | 0 <= value <= 100; read-only |
+| `sentAt` | string |  | Date and time when the message was sent. | format: `date-time` |
+| `key` | integer |  |  |  |
+| `{^S_}` | string |  |  |  |
+| `{^I_}` | integer |  |  |  |
+
+### `sentAt`
+
+**Type:** `string`
+
+Date and time when the message was sent.
+
+**Constraints:** format: `date-time`
+
+### `union`
+
+**Type:** `string | number`
+
+### `objectWithKey`
+
+**Type:** `object [objectWithKey]`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `key` | string |  |  |  |
+
+### `objectWithKey2`
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `key2` | string |  |  | format: `time` |
+
+### `oneOfSchema`
+
+**Type:** `oneOf`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `oneOf[0]` | object [objectWithKey] |  |  |  |
+| `oneOf[0].key` | string |  |  |  |
+| `oneOf[1]` | object |  |  |  |
+| `oneOf[1].key2` | string |  |  | format: `time` |
+
+### `anyOfSchema`
+
+**Type:** `anyOf`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `anyOf[0]` | object [objectWithKey] |  |  |  |
+| `anyOf[0].key` | string |  |  |  |
+| `anyOf[1]` | object |  |  |  |
+| `anyOf[1].key2` | string |  |  | format: `time` |
+
+### `allOfSchema`
+
+**Type:** `allOf`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `key` | string |  |  |  |
+| `key2` | string |  |  | format: `time` |
+
+### `arrayContains`
+
+**Type:** `array<any>`
+
+### `dependenciesObject`
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `name` | string | yes |  |  |
+| `credit_card` | integer |  |  |  |
+| `billing_address` | string |  |  |  |
+| `schema_dependency` | string |  |  |  |
+
+### `subscriptionStatus`
+
+**Type:** `object oneOf`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `event` | string | yes |  | const: `"subscriptionStatus"` |
+| `subscription` | object |  |  |  |
+| `subscription.depth` | string |  |  |  |
+| `subscription.interval` | string |  |  |  |
+| `oneOf[0]` | restricted any |  |  |  |
+| `oneOf[0].channelID` | integer |  | ChannelID on successful subscription, applicable to public messages only. |  |
+| `oneOf[0].channelName` | string |  | Channel Name on successful subscription. For payloads 'ohlc' and 'book', respective interval or depth will be added as suffix. |  |
+| `oneOf[1]` | restricted any |  |  |  |
+| `oneOf[1].errorMessage` | string |  |  |  |
+
+### `arrayRank`
+
+**Type:** `object`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `valueRank` | integer oneOf |  | This Attribute indicates whether the val Attribute of the datapoint is an array and how many dimensions the array has. | default: `-1` |
+| `valueRank.oneOf[0]` | number |  | Scalar: The value is not an array. | const: `-1` |
+| `valueRank.oneOf[1]` | number |  | OneOrMoreDimensions: The value is an array with one or more dimensions. | const: `0` |
+| `valueRank.oneOf[2]` | number |  | OneDimension: The value is an array with one dimension. | const: `1` |
+| `valueRank.oneOf[3]` | number |  | The value is an array with two dimensions. | const: `2` |
+| `arrayDimensions` | array<integer> |  |  |  |
+| `arrayDimensions[]` | integer |  |  | 0 <= value |
+
+### `arrayValueRank`
+
+**Type:** `integer oneOf`
+
+This Attribute indicates whether the val Attribute of the datapoint is an array and how many dimensions the array has.
+
+**Constraints:** default: `-1`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `oneOf[0]` | number |  | Scalar: The value is not an array. | const: `-1` |
+| `oneOf[1]` | number |  | OneOrMoreDimensions: The value is an array with one or more dimensions. | const: `0` |
+| `oneOf[2]` | number |  | OneDimension: The value is an array with one dimension. | const: `1` |
+| `oneOf[3]` | number |  | The value is an array with two dimensions. | const: `2` |
+
+### `arrayArrayDimensions`
+
+**Type:** `array<integer>`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| `[]` | integer |  |  | 0 <= value |
+
+### `streamHeaders`
+
+**Type:** `any`
