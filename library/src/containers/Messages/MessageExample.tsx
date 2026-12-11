@@ -109,10 +109,7 @@ export const Example: React.FunctionComponent<ExampleProps> = ({
           </ul>
         ) : generatedExample !== undefined ? (
           <div className="mt-4">
-            <JSONSnippet
-              serialize
-              snippet={generatedExample}
-            />
+            <JSONSnippet serialize snippet={generatedExample} />
             <h6 className="text-xs font-bold text-gray-600 italic mt-2">
               This example has been generated automatically.
             </h6>

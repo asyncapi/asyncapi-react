@@ -7,7 +7,10 @@ interface Props {
   serialize?: boolean;
 }
 
-export const JSONSnippet: React.FunctionComponent<Props> = ({ snippet, serialize = false }) => {
+export const JSONSnippet: React.FunctionComponent<Props> = ({
+  snippet,
+  serialize = false,
+}) => {
   if (snippet === undefined) return null;
   if (serialize || typeof snippet !== 'string') {
     // change code to markdown's json code block

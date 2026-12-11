@@ -9,8 +9,12 @@ describe('MessageHelpers', () => {
     });
 
     test('preserves zero and false generated examples', () => {
-      expect(MessageHelpers.generateExample({ type: 'integer', enum: [0] })).toBe(0);
-      expect(MessageHelpers.generateExample({ type: 'boolean', enum: [false] })).toBe(false);
+      expect(
+        MessageHelpers.generateExample({ type: 'integer', enum: [0] }),
+      ).toBe(0);
+      expect(
+        MessageHelpers.generateExample({ type: 'boolean', enum: [false] }),
+      ).toBe(false);
     });
 
     test('should instantiate all properties', () => {

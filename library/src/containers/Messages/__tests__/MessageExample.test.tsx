@@ -41,7 +41,9 @@ describe('MessageExample', () => {
   });
 
   test('does not render a missing generated example or its caption', () => {
-    jest.spyOn(MessageHelpers, 'generateExampleValue').mockReturnValue(undefined);
+    jest
+      .spyOn(MessageHelpers, 'generateExampleValue')
+      .mockReturnValue(undefined);
     const { container } = renderExample(
       new Message({ payload: { type: 'string' } }),
     );
