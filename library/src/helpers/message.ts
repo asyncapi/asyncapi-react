@@ -7,11 +7,22 @@ import { MessageExample } from '../types';
 export class MessageHelpers {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static generateExample(schema: any, options: any = {}) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const example = this.generateExampleValue(schema, options);
+    return example === undefined ? '' : example;
+  }
+
+  static generateExampleValue(
+    schema: Parameters<typeof sample>[0],
+    options: Parameters<typeof sample>[1] = {},
+  ): unknown {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument
-      return this.sanitizeExample(sample(schema, options)) || '';
+      // An empty schema has no meaningful generated example.
+      if (schema && Object.keys(schema).length === 0) return undefined;
+      const example: unknown = this.sanitizeExample(sample(schema, options));
+      return example;
     } catch (e) {
-      return '';
+      return undefined;
     }
   }
 
