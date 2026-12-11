@@ -53,6 +53,15 @@ The Standalone Bundle exports two functions:
 - `render`, which works like [ReactDOM.render](https://reactjs.org/docs/react-dom.html#render) function, where first argument is the [props for component](../../README.md#props) and the second is the HTML Node,
 - `hydrate`, which works like [ReactDOM.hydrate](https://reactjs.org/docs/react-dom.html#hydrate) function, where first argument is the [props for component](../../README.md#props) and the second is the HTML Node.
 
+Both functions return the React root when a container is found, or `undefined` otherwise.
+Keep the returned root and call `root.unmount()` before removing the host element or destroying the host framework component. This triggers React component cleanup, including plugin teardown. Existing calls that ignore the return value still work.
+
+```js
+const root = AsyncApiStandalone.render({ schema, config }, container);
+// When the host component is destroyed:
+root?.unmount();
+```
+
 > **NOTE**: The Standalone Bundle takes this [same props](../../README.md#props) as the normal React component.
 
 > **NOTE**: If there are several components on one page, each one will be rendered using its own properties.
