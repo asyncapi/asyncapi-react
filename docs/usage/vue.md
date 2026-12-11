@@ -34,11 +34,16 @@ To use component in Vue, follow these steps:
     },
     mounted() {
       const container = this.$refs.asyncapi;
-      AsyncApiStandalone.render({ schema, config }, container);
+      this.asyncApiRoot = AsyncApiStandalone.render({ schema, config }, container);
+    },
+    beforeUnmount() {
+      this.asyncApiRoot?.unmount();
     }
   }
   </script>
   ```
+
+   For Vue 2, use `beforeDestroy` instead of `beforeUnmount`.
 
 2. Copy styles `@asyncapi/react-component/styles/default.min.css` to `assets/asyncapi.min.css` and import in component as:
 
