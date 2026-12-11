@@ -1,4 +1,5 @@
 import React from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { PluginManager } from '../helpers/pluginManager';
 import { SlotContext } from '../types';
 
@@ -25,12 +26,15 @@ const SlotRenderer: React.FC<SlotRendererProps> = ({
   return (
     <div className={`asyncapi-react-plugin-slot-${slot}`} data-slot={slot}>
       {components.map((Component, index) => (
-        <React.Suspense
+        <ErrorBoundary
           key={`${slot}-${index}`}
-          fallback={<div>Loading plugin...</div>}
+          fallback={<div role="alert">Plugin failed to render.</div>}
+          resetKeys={[Component, context.document]}
         >
-          <Component context={context} />
-        </React.Suspense>
+          <React.Suspense fallback={<div>Loading plugin...</div>}>
+            <Component context={context} />
+          </React.Suspense>
+        </ErrorBoundary>
       ))}
     </div>
   );
