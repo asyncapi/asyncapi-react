@@ -55,6 +55,7 @@ describe('PluginManager', () => {
 
       expect(capturedAPI).toBeDefined();
       expect(capturedAPI).toHaveProperty('registerComponent');
+      expect(capturedAPI).toHaveProperty('signal');
       expect(capturedAPI).toHaveProperty('on');
       expect(capturedAPI).toHaveProperty('off');
       expect(capturedAPI).toHaveProperty('emit');
@@ -78,6 +79,363 @@ describe('PluginManager', () => {
   });
 
   describe('Plugin Unregistration', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('should call uninstall with the API given to install', async () => {
+      const uninstallMock = jest.fn();
+      let installApi: PluginAPI | null = null;
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: (api) => {
+          installApi = api;
+        },
+        uninstall: uninstallMock,
+      };
+
+      await pluginManager.register(plugin);
+      await pluginManager.unregister(TEST_PLUGIN_NAME);
+
+      expect(uninstallMock).toHaveBeenCalledWith(installApi);
+    });
+
+    it('should abort the plugin signal and wait for async teardown', async () => {
+      let signal: AbortSignal | undefined;
+      let finishUninstall!: () => void;
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: (api) => {
+          signal = api.signal;
+        },
+        uninstall: () =>
+          new Promise<void>((resolve) => {
+            finishUninstall = resolve;
+          }),
+      };
+
+      await pluginManager.register(plugin);
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
+
+      expect(signal?.aborted).toBe(true);
+      let finished = false;
+      void teardown.then(() => {
+        finished = true;
+      });
+      await Promise.resolve();
+      expect(finished).toBe(false);
+
+      finishUninstall();
+      await teardown;
+      expect(finished).toBe(true);
+    });
+
+    it('should abort a pending installation when unregistered', async () => {
+      let signal: AbortSignal | undefined;
+      let finishInstall!: () => void;
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: (api) => {
+          signal = api.signal;
+          return new Promise<void>((resolve) => {
+            finishInstall = resolve;
+          });
+        },
+      };
+
+      const registration = pluginManager.register(plugin);
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
+      expect(signal?.aborted).toBe(true);
+
+      finishInstall();
+      await expect(registration).resolves.toBe(false);
+      await expect(teardown).resolves.toBeUndefined();
+    });
+
+    it('should uninstall acquired resources when an aborted install rejects', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation();
+      let finishUninstall!: () => void;
+      let resourceAcquired = false;
+      const uninstall = jest.fn(async () => {
+        await new Promise<void>((resolve) => {
+          finishUninstall = resolve;
+        });
+        resourceAcquired = false;
+      });
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: (api) => {
+          resourceAcquired = true;
+          return new Promise<void>((_resolve, reject) => {
+            api.signal.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          });
+        },
+        uninstall,
+      };
+
+      const registration = pluginManager.register(plugin);
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
+      await flush();
+
+      expect(uninstall).toHaveBeenCalledTimes(1);
+      expect(resourceAcquired).toBe(true);
+
+      finishUninstall();
+      await expect(registration).resolves.toBe(false);
+      await teardown;
+
+      expect(resourceAcquired).toBe(false);
+      expect(consoleError).not.toHaveBeenCalled();
+    });
+
+    it('should unregister a plugin without an uninstall hook', async () => {
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: jest.fn(),
+      };
+
+      await pluginManager.register(plugin);
+
+      expect(() => pluginManager.unregister(TEST_PLUGIN_NAME)).not.toThrow();
+      expect(pluginManager.getPlugin(TEST_PLUGIN_NAME)).toBeUndefined();
+    });
+
+    it('should catch and emit uninstall failures', async () => {
+      jest.spyOn(console, 'error').mockImplementation();
+      const errors: PluginErrorPayload[] = [];
+      pluginManager.on(PLUGIN_EVENT_ERROR, (data) => {
+        errors.push(data as PluginErrorPayload);
+      });
+
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: jest.fn(),
+        uninstall: () => {
+          throw new Error('teardown failed');
+        },
+      };
+
+      await pluginManager.register(plugin);
+      expect(() => pluginManager.unregister(TEST_PLUGIN_NAME)).not.toThrow();
+      await flush();
+
+      expect(errors[0]).toMatchObject({
+        pluginName: TEST_PLUGIN_NAME,
+        message: 'teardown failed',
+      });
+    });
+
+    it('should uninstall a plugin cancelled while installing', async () => {
+      const uninstallMock = jest.fn();
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+        uninstall: uninstallMock,
+      };
+
+      const registering = pluginManager.register(plugin);
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
+      await registering;
+      await teardown;
+
+      expect(uninstallMock).toHaveBeenCalled();
+      expect(pluginManager.getPlugin(TEST_PLUGIN_NAME)).toBeUndefined();
+    });
+
+    it('should immediately remove listeners from a cancelled pending install', async () => {
+      let finishInstall!: () => void;
+      const handler = jest.fn();
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: async (api) => {
+          api.on(TEST_EVENT, handler);
+          await new Promise<void>((resolve) => {
+            finishInstall = resolve;
+          });
+        },
+      };
+
+      const registration = pluginManager.register(plugin);
+      expect(pluginManager.listeners(TEST_EVENT)).toContain(handler);
+
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
+      pluginManager.emit(TEST_EVENT, { some: 'data' });
+
+      expect(pluginManager.listeners(TEST_EVENT)).toHaveLength(0);
+      expect(handler).not.toHaveBeenCalled();
+
+      finishInstall();
+      await expect(registration).resolves.toBe(false);
+      await teardown;
+    });
+
+    it('should remove listeners the plugin added', async () => {
+      const handler = jest.fn();
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: (api) => {
+          api.on(TEST_EVENT, handler);
+        },
+      };
+
+      await pluginManager.register(plugin);
+      await pluginManager.unregister(TEST_PLUGIN_NAME);
+      pluginManager.emit(TEST_EVENT, { some: 'data' });
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('should uninstall every plugin on destroy', async () => {
+      const firstUninstall = jest.fn();
+      const secondUninstall = jest.fn();
+
+      await pluginManager.register({
+        name: 'first-plugin',
+        version: '1.0.0',
+        install: jest.fn(),
+        uninstall: firstUninstall,
+      });
+      await pluginManager.register({
+        name: 'second-plugin',
+        version: '1.0.0',
+        install: jest.fn(),
+        uninstall: secondUninstall,
+      });
+
+      await pluginManager.destroy();
+
+      expect(firstUninstall).toHaveBeenCalled();
+      expect(secondUninstall).toHaveBeenCalled();
+      expect(pluginManager.listPlugins()).toHaveLength(0);
+    });
+
+    it('should cancel and uninstall plugins that are still installing on destroy', async () => {
+      let finishInstall!: () => void;
+      const uninstall = jest.fn();
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: () =>
+          new Promise<void>((resolve) => {
+            finishInstall = resolve;
+          }),
+        uninstall,
+      };
+
+      const registration = pluginManager.register(plugin);
+      const teardown = pluginManager.destroy();
+      finishInstall();
+
+      await expect(registration).resolves.toBe(false);
+      await teardown;
+      expect(uninstall).toHaveBeenCalledTimes(1);
+      expect(pluginManager.getPlugin(TEST_PLUGIN_NAME)).toBeUndefined();
+      await expect(pluginManager.register(plugin)).resolves.toBe(false);
+    });
+
+    it('should wait for an uninstall already in progress when destroyed', async () => {
+      let finishUninstall!: () => void;
+      await pluginManager.register({
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: jest.fn(),
+        uninstall: () =>
+          new Promise<void>((resolve) => {
+            finishUninstall = resolve;
+          }),
+      });
+
+      const unregistering = pluginManager.unregister(TEST_PLUGIN_NAME);
+      const destroying = pluginManager.destroy();
+      let destroyFinished = false;
+      void destroying.then(() => {
+        destroyFinished = true;
+      });
+      await Promise.resolve();
+
+      expect(destroyFinished).toBe(false);
+
+      finishUninstall();
+      await unregistering;
+      await destroying;
+      expect(destroyFinished).toBe(true);
+    });
+
+    it('should ignore component and listener registrations from async uninstall', async () => {
+      let continueUninstall!: () => void;
+      const handler = jest.fn();
+      const plugin: AsyncApiPlugin = {
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: jest.fn(),
+        uninstall: async (api) => {
+          await new Promise<void>((resolve) => {
+            continueUninstall = resolve;
+          });
+          api.registerComponent(PluginSlot.INFO, () => null);
+          api.on(TEST_EVENT, handler);
+        },
+      };
+
+      await pluginManager.register(plugin);
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
+      continueUninstall();
+      await teardown;
+
+      expect(pluginManager.getComponentsForSlot(PluginSlot.INFO)).toHaveLength(
+        0,
+      );
+      expect(pluginManager.listeners(TEST_EVENT)).toHaveLength(0);
+      pluginManager.emit(TEST_EVENT, {});
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('should wait for same-name teardown without blocking other plugins', async () => {
+      let finishUninstall!: () => void;
+      await pluginManager.register({
+        name: TEST_PLUGIN_NAME,
+        version: '1.0.0',
+        install: jest.fn(),
+        uninstall: () =>
+          new Promise<void>((resolve) => {
+            finishUninstall = resolve;
+          }),
+      });
+
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
+
+      const replacementInstall = jest.fn();
+      const replacementRegistration = pluginManager.register({
+        name: TEST_PLUGIN_NAME,
+        version: '2.0.0',
+        install: replacementInstall,
+      });
+      const unrelatedInstall = jest.fn();
+      const unrelatedRegistration = pluginManager.register({
+        name: 'unrelated-plugin',
+        version: '1.0.0',
+        install: unrelatedInstall,
+      });
+
+      await expect(unrelatedRegistration).resolves.toBe(true);
+      expect(unrelatedInstall).toHaveBeenCalledTimes(1);
+      expect(replacementInstall).not.toHaveBeenCalled();
+
+      finishUninstall();
+      await teardown;
+      await expect(replacementRegistration).resolves.toBe(true);
+      expect(replacementInstall).toHaveBeenCalledTimes(1);
+    });
+
     it('should unregister a plugin', async () => {
       const installMock = jest.fn();
       const plugin: AsyncApiPlugin = {
@@ -87,7 +445,7 @@ describe('PluginManager', () => {
       };
 
       await pluginManager.register(plugin);
-      pluginManager.unregister(TEST_PLUGIN_NAME);
+      await pluginManager.unregister(TEST_PLUGIN_NAME);
 
       expect(pluginManager.getPlugin(TEST_PLUGIN_NAME)).toBeUndefined();
     });
@@ -107,7 +465,7 @@ describe('PluginManager', () => {
         pluginManager.getComponentsForSlot(PluginSlot.OPERATION),
       ).toHaveLength(1);
 
-      pluginManager.unregister(TEST_PLUGIN_NAME);
+      await pluginManager.unregister(TEST_PLUGIN_NAME);
       expect(
         pluginManager.getComponentsForSlot(PluginSlot.OPERATION),
       ).toHaveLength(0);
@@ -139,7 +497,7 @@ describe('PluginManager', () => {
         pluginManager.getComponentsForSlot(PluginSlot.OPERATION),
       ).toHaveLength(2);
 
-      pluginManager.unregister('plugin-1');
+      await pluginManager.unregister('plugin-1');
       expect(
         pluginManager.getComponentsForSlot(PluginSlot.OPERATION),
       ).toHaveLength(1);
@@ -165,7 +523,7 @@ describe('PluginManager', () => {
         pluginManager.getComponentsForSlot(PluginSlot.OPERATION),
       ).toHaveLength(2);
 
-      pluginManager.unregister(TEST_PLUGIN_NAME);
+      await pluginManager.unregister(TEST_PLUGIN_NAME);
       expect(
         pluginManager.getComponentsForSlot(PluginSlot.OPERATION),
       ).toHaveLength(0);
@@ -676,10 +1034,11 @@ describe('PluginManager', () => {
       };
 
       const registerPromise = pluginManager.register(plugin);
-      pluginManager.unregister(TEST_PLUGIN_NAME);
+      const teardown = pluginManager.unregister(TEST_PLUGIN_NAME);
       resolveInstall();
 
       expect(await registerPromise).toBe(false);
+      await teardown;
       expect(pluginManager.getPlugin(TEST_PLUGIN_NAME)).toBeUndefined();
       expect(
         pluginManager.getComponentsForSlot(PluginSlot.OPERATION),
