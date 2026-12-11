@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { act, render, screen } from '@testing-library/react';
-import { AsyncAPIDocumentV2 } from '@asyncapi/parser';
+import { Parser as AsyncapiParser } from '@asyncapi/parser';
 import AsyncApiComponent from '../containers/AsyncApi/AsyncApi';
 import { Parser, SpecificationHelpers } from '../helpers';
 import { ParserReturn } from '../types';
@@ -66,12 +66,22 @@ const latestTitle = 'Latest document';
 const previousError = { type: 'test', title: 'previous validation error' };
 const staleError = { type: 'test', title: 'stale parse error' };
 
-function createDocument(title: string) {
-  return new AsyncAPIDocumentV2({
+async function createDocument(title: string) {
+  const parser = new AsyncapiParser();
+
+  const { document, diagnostics } = await parser.parse({
     asyncapi: '2.6.0',
     info: { title, version: '1.0.0' },
     channels: {},
   });
+
+  if (!document) {
+    throw new Error(
+      `Failed to create test document: ${JSON.stringify(diagnostics)}`,
+    );
+  }
+
+  return document;
 }
 
 function schemaFor(source: Source, title: string) {
@@ -103,8 +113,10 @@ describe.each(sources)('%s parsing', (source) => {
       const older = deferred();
       const newer = deferred();
       const parse = mockParser(source);
-      parse.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
-      const latestDocument = createDocument(latestTitle);
+      parse
+        .mockReturnValueOnce(older.promise)
+        .mockReturnValueOnce(newer.promise);
+      const latestDocument = await createDocument(latestTitle);
       const ref = React.createRef<AsyncApiComponent>();
       const view = render(
         <AsyncApiComponent ref={ref} schema={schemaFor(source, olderTitle)} />,
@@ -122,7 +134,7 @@ describe.each(sources)('%s parsing', (source) => {
       await complete(
         older,
         outcome === 'success'
-          ? { asyncapi: createDocument(olderTitle) }
+          ? { asyncapi: await createDocument(olderTitle) }
           : { error: staleError },
       );
       expect(screen.getByText(/Latest document/)).not.toBeNull();
@@ -142,7 +154,7 @@ describe.each(sources)('%s parsing', (source) => {
         .mockReturnValueOnce(invalid.promise)
         .mockReturnValueOnce(pending.promise);
       const ref = React.createRef<AsyncApiComponent>();
-      const latestDocument = createDocument(latestTitle);
+      const latestDocument = await createDocument(latestTitle);
       const view = render(
         <AsyncApiComponent
           ref={ref}
@@ -168,7 +180,7 @@ describe.each(sources)('%s parsing', (source) => {
       await complete(
         pending,
         outcome === 'success'
-          ? { asyncapi: createDocument(olderTitle) }
+          ? { asyncapi: await createDocument(olderTitle) }
           : { error: staleError },
       );
       // Standalone hides errors when a document is present; inspect state too.
