@@ -1,0 +1,41 @@
+{
+  "asyncapi": "3.0.0",
+  "info": { "title": "Ping", "version": "1.0.0" },
+  "servers": { "ws": { "host": "api.example.com", "protocol": "wss" } },
+  "channels": {
+    "root": {
+      "address": "/",
+      "messages": {
+        "ping": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "event": { "const": "ping" },
+              "reqid": { "type": "integer" }
+            }
+          }
+        },
+        "pong": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "event": { "const": "pong" },
+              "reqid": { "type": "integer" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "operations": {
+    "pingPong": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/root" },
+      "messages": [{ "$ref": "#/channels/root/messages/ping" }],
+      "reply": {
+        "channel": { "$ref": "#/channels/root" },
+        "messages": [{ "$ref": "#/channels/root/messages/pong" }]
+      }
+    }
+  }
+}

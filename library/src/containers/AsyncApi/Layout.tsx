@@ -8,6 +8,7 @@ import { Servers } from '../Servers/Servers';
 import { Operations } from '../Operations/Operations';
 import { Messages } from '../Messages/Messages';
 import { Schemas } from '../Schemas/Schemas';
+import { AskAiMenu } from './AskAiMenu';
 
 import { ConfigInterface } from '../../config';
 import { SpecificationContext, ConfigContext } from '../../contexts';
@@ -59,6 +60,7 @@ const AsyncApiLayout: React.FunctionComponent<Props> = ({
                 {configShow.sidebar && <Sidebar />}
                 <div className="panel--center relative py-8 flex-1">
                   <div className="relative z-10">
+                    {configShow.askAi && <AskAiMenu />}
                     {configShow.info && <Info />}
                     {configShow.servers && <Servers />}
                     {configShow.operations && <Operations />}
