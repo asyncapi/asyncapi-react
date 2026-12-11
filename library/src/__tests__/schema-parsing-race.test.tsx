@@ -4,9 +4,15 @@
 
 import React from 'react';
 import { act, render, screen } from '@testing-library/react';
+import { AsyncAPIDocumentV2 } from '@asyncapi/parser';
 import AsyncApiComponent from '../containers/AsyncApi/AsyncApi';
 import { Parser, SpecificationHelpers } from '../helpers';
 import { ParserReturn } from '../types';
+
+jest.mock('use-resize-observer', () => ({
+  __esModule: true,
+  useResizeObserver: () => ({ ref: jest.fn() }),
+}));
 
 function deferred() {
   let resolve!: (value: ParserReturn) => void;
@@ -50,4 +56,126 @@ test('ignores an older remote parsing result after the latest result commits', a
   });
   expect(screen.getByText(/latest error/)).not.toBeNull();
   expect(screen.queryByText(/outdated error/)).toBeNull();
+});
+
+const sources = ['url', 'string'] as const;
+type Source = (typeof sources)[number];
+
+const olderTitle = 'Older document';
+const latestTitle = 'Latest document';
+const previousError = { type: 'test', title: 'previous validation error' };
+const staleError = { type: 'test', title: 'stale parse error' };
+
+function createDocument(title: string) {
+  return new AsyncAPIDocumentV2({
+    asyncapi: '2.6.0',
+    info: { title, version: '1.0.0' },
+    channels: {},
+  });
+}
+
+function schemaFor(source: Source, title: string) {
+  return source === 'url'
+    ? { url: `https://example.com/${encodeURIComponent(title)}` }
+    : `asyncapi: '2.6.0'\ninfo:\n  title: ${title}\n  version: '1.0.0'\nchannels: {}`;
+}
+
+function mockParser(source: Source) {
+  return source === 'url'
+    ? jest.spyOn(Parser, 'parseFromUrl')
+    : jest.spyOn(Parser, 'parse');
+}
+
+async function complete(
+  request: ReturnType<typeof deferred>,
+  result: ParserReturn,
+) {
+  await act(async () => {
+    request.resolve(result);
+    await request.promise;
+  });
+}
+
+describe.each(sources)('%s parsing', (source) => {
+  test.each(['success', 'error'] as const)(
+    'ignores an older %s after a newer successful parse',
+    async (outcome) => {
+      const older = deferred();
+      const newer = deferred();
+      const parse = mockParser(source);
+      parse.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+      const latestDocument = createDocument(latestTitle);
+      const ref = React.createRef<AsyncApiComponent>();
+      const view = render(
+        <AsyncApiComponent ref={ref} schema={schemaFor(source, olderTitle)} />,
+      );
+      view.rerender(
+        <AsyncApiComponent ref={ref} schema={schemaFor(source, latestTitle)} />,
+      );
+      expect(parse).toHaveBeenCalledTimes(2);
+
+      await complete(newer, { asyncapi: latestDocument });
+      expect(screen.getByText(/Latest document/)).not.toBeNull();
+      expect(ref.current?.state.asyncapi).toBe(latestDocument);
+      expect(ref.current?.state.error).toBeUndefined();
+
+      await complete(
+        older,
+        outcome === 'success'
+          ? { asyncapi: createDocument(olderTitle) }
+          : { error: staleError },
+      );
+      expect(screen.getByText(/Latest document/)).not.toBeNull();
+      expect(screen.queryByText(/Older document/)).toBeNull();
+      expect(ref.current?.state.asyncapi).toBe(latestDocument);
+      expect(ref.current?.state.error).toBeUndefined();
+    },
+  );
+
+  test.each(['success', 'error'] as const)(
+    'keeps a pre-parsed document and clears errors despite a pending %s',
+    async (outcome) => {
+      const invalid = deferred();
+      const pending = deferred();
+      const parse = mockParser(source);
+      parse
+        .mockReturnValueOnce(invalid.promise)
+        .mockReturnValueOnce(pending.promise);
+      const ref = React.createRef<AsyncApiComponent>();
+      const latestDocument = createDocument(latestTitle);
+      const view = render(
+        <AsyncApiComponent
+          ref={ref}
+          schema={schemaFor(source, 'Invalid document')}
+        />,
+      );
+      await complete(invalid, { error: previousError });
+      expect(ref.current?.state.error).toEqual(previousError);
+      expect(screen.getByText(/previous validation error/)).not.toBeNull();
+
+      view.rerender(
+        <AsyncApiComponent ref={ref} schema={schemaFor(source, olderTitle)} />,
+      );
+      expect(parse).toHaveBeenCalledTimes(2);
+      expect(ref.current?.state.error).toEqual(previousError);
+
+      view.rerender(<AsyncApiComponent ref={ref} schema={latestDocument} />);
+      expect(screen.getByText(/Latest document/)).not.toBeNull();
+      expect(ref.current?.state.asyncapi).toBe(latestDocument);
+      expect(ref.current?.state.error).toBeUndefined();
+      expect(parse).toHaveBeenCalledTimes(2);
+
+      await complete(
+        pending,
+        outcome === 'success'
+          ? { asyncapi: createDocument(olderTitle) }
+          : { error: staleError },
+      );
+      // Standalone hides errors when a document is present; inspect state too.
+      expect(ref.current?.state.asyncapi).toBe(latestDocument);
+      expect(ref.current?.state.error).toBeUndefined();
+      expect(screen.getByText(/Latest document/)).not.toBeNull();
+      expect(screen.queryByText(/Older document/)).toBeNull();
+    },
+  );
 });
