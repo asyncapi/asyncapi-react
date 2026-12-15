@@ -350,13 +350,17 @@ describe('Operation with AI features', () => {
     );
   });
 
-  async function renderDocument(config: ConfigInterface) {
+  async function renderDocument(
+    config: ConfigInterface,
+    schema: Record<string, unknown> = streetlightsKafka,
+  ) {
     const result = render(
-      <AsyncApiComponent schema={streetlightsKafka} config={config} />,
+      <AsyncApiComponent schema={schema} config={config} />,
     );
     await waitFor(() =>
       expect(result.container.querySelector('#introduction')).not.toBeNull(),
     );
+    return result;
   }
 
   test('can turn both off', async () => {
@@ -385,5 +389,45 @@ describe('Operation with AI features', () => {
       expect(box).not.toBeNull();
       expect(box!.textContent).toContain('Payload');
     });
+  });
+
+  const zeroMessageSchema = {
+    asyncapi: '3.0.0',
+    info: { title: 'ZeroMsg', version: '1.0.0' },
+    servers: {
+      ws: { host: 'ws.example.com', protocol: 'ws' },
+    },
+    channels: {
+      ping: { address: 'ping' },
+    },
+    operations: {
+      sendPing: {
+        action: 'send',
+        channel: { $ref: '#/channels/ping' },
+      },
+    },
+  };
+
+  test('omits message heading and still renders Code / Agent prompt when an operation has no messages', async () => {
+    await renderDocument({}, zeroMessageSchema);
+
+    expect(screen.queryByText(/Accepts the following message/i)).toBeNull();
+    const codeButton = screen.getByRole('button', { name: CODE_SAMPLES });
+    expect(codeButton.closest('.examples')).not.toBeNull();
+
+    fireEvent.click(codeButton);
+    expect(screen.getByRole('tab', { name: AGENT_PROMPT })).toBeDefined();
+    expect(screen.getByRole('tabpanel').textContent).toContain('sendPing');
+  });
+
+  test('omits Examples panel on message-less operations when operationExamples is disabled', async () => {
+    const result = await renderDocument(
+      { show: { operationExamples: false } },
+      zeroMessageSchema,
+    );
+
+    expect(screen.queryByText(/Accepts the following message/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: CODE_SAMPLES })).toBeNull();
+    expect(result.container.querySelector('.examples')).toBeNull();
   });
 });
