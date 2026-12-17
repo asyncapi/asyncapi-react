@@ -51,10 +51,10 @@ export class MessageHelpers {
   ): MessageExample[] | undefined {
     const examples = msg.examples().all();
 
-    if (examples.some((e) => e.hasPayload())) {
+    if (examples.some((e) => e.payload() !== undefined)) {
       const messageExamples = examples
         .flatMap((e) => {
-          if (!e.payload()) {
+          if (e.payload() === undefined) {
             return;
           }
           return {
