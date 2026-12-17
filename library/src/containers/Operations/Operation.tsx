@@ -176,9 +176,7 @@ export const OperationInfo: React.FunctionComponent<Props> = (props) => {
   const externalDocs = operation.externalDocs();
   const operationId = operation.id();
   const asyncapi = useSpec();
-  const specV = asyncapi.version();
-  const version = specV.localeCompare('2.6.0', undefined, { numeric: true });
-  const isAsyncAPIv2 = version === 0;
+  const isAsyncAPIv2 = CommonHelpers.isAsyncAPIv2(asyncapi);
   const { backgroundColor, typeLabel } =
     CommonHelpers.getOperationDesignInformation({
       type,

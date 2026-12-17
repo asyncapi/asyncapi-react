@@ -127,4 +127,50 @@ describe('Sidebar component', () => {
       expect(description?.textContent).toBe(expectedOperationDescriptions[i]);
     }
   });
+
+  test.each(['2.0.0', '2.5.0', '2.6.0'])(
+    'should render PUB/SUB badges and channel addresses for AsyncAPI %s operations',
+    async (version) => {
+      const parsedV2 = await Parser.parse(
+        {
+          asyncapi: version,
+          info: { title: 'Accounts', version: '1.0.0' },
+          channels: {
+            'user/signedup': {
+              publish: {
+                message: { payload: { type: 'string' } },
+              },
+            },
+            'user/welcomed': {
+              subscribe: {
+                message: { payload: { type: 'string' } },
+              },
+            },
+          },
+        },
+        {},
+      );
+      expect(parsedV2.error).toBeUndefined();
+
+      const { container } = render(
+        <ConfigContext.Provider value={{}}>
+          <SpecificationContext.Provider value={parsedV2.asyncapi!}>
+            <Sidebar />
+          </SpecificationContext.Provider>
+        </ConfigContext.Provider>,
+      );
+
+      const items = Array.from(
+        container.querySelectorAll('a[href^="#operation-"]'),
+      ).map((link) => ({
+        badge: link.querySelector('strong')?.textContent,
+        label: link.querySelector('span')?.textContent,
+      }));
+
+      expect(items).toEqual([
+        { badge: 'PUB', label: 'user/signedup' },
+        { badge: 'SUB', label: 'user/welcomed' },
+      ]);
+    },
+  );
 });

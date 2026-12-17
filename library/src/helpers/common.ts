@@ -1,5 +1,8 @@
 import { ConfigInterface } from '../config';
-import { OperationInterface } from '@asyncapi/parser';
+import {
+  AsyncAPIDocumentInterface,
+  OperationInterface,
+} from '@asyncapi/parser';
 import { PayloadType } from '../types';
 import {
   PUBLISH_LABEL_DEFAULT_TEXT,
@@ -61,6 +64,9 @@ export class CommonHelpers {
       `operation-${PayloadType.RECEIVE}-${operation.id()}`,
       config,
     );
+  }
+  static isAsyncAPIv2(asyncapi: AsyncAPIDocumentInterface): boolean {
+    return asyncapi.version().startsWith('2.');
   }
   static getOperationDesignInformation({
     type,
