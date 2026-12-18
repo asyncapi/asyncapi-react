@@ -1,15 +1,21 @@
 import React, { useState, useEffect } from 'react';
+import type { OperationInterface } from '@asyncapi/parser';
 import { SchemaLike } from '../../helpers/no-parser';
 import { CollapseButton, JSONSnippet } from '../../components';
 import { MessageHelpers, MessageLike } from '../../helpers/message';
 import { MessageExample as MessageExampleType } from '../../types';
 import { useConfig } from '../../contexts';
+import { OperationExamples } from '../Operations/OperationExamples';
 
 interface Props {
   message: MessageLike;
+  operation?: OperationInterface;
 }
 
-export const MessageExample: React.FunctionComponent<Props> = ({ message }) => {
+export const MessageExample: React.FunctionComponent<Props> = ({
+  message,
+  operation,
+}) => {
   if (!message) {
     return null;
   }
@@ -34,6 +40,7 @@ export const MessageExample: React.FunctionComponent<Props> = ({ message }) => {
           examples={MessageHelpers.getHeadersExamples(message)}
         />
       )}
+      {operation && <OperationExamples operation={operation} />}
     </div>
   );
 };

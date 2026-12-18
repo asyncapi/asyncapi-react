@@ -1,0 +1,549 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`documentToMarkdown renders the streetlights MQTT document 1`] = `
+"# Streetlights MQTT API 1.0.0
+
+The Smartylighting Streetlights API allows you to remotely manage the city lights.
+
+### Check out its awesome features:
+
+* Turn a specific streetlight on/off 🌃
+* Dim a specific streetlight 😎
+* Receive real-time information about environmental lighting conditions 📈
+
+- AsyncAPI version: 3.0.0
+- Default content type: \`application/json\`
+- License: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+## Servers
+
+### \`production\`
+
+- URL: \`mqtt://test.mosquitto.org:{port}/\`
+- Protocol: mqtt
+
+Test broker
+
+#### URL variables
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`port\` | string | yes | Secure connection (TLS) is available through port 8883. | one of: \`"1883"\`, \`"8883"\`; default: \`"1883"\` |
+
+#### Security
+
+Any one of the following options is accepted:
+
+**Option 1**
+
+- \`apiKey\`: Provide your API key as the user and leave the password empty.
+    - In: user
+
+**Option 2**
+
+- \`oauth2\`: Flows to support OAuth 2.0
+    - Required scopes: \`streetlights:on\`, \`streetlights:off\`, \`streetlights:dim\`
+    - Implicit flow
+        - Authorization URL: https://authserver.example/auth
+        - Scopes: \`streetlights:on\` (Ability to switch lights on), \`streetlights:off\` (Ability to switch lights off), \`streetlights:dim\` (Ability to dim the lights)
+    - Password flow
+        - Token URL: https://authserver.example/token
+        - Scopes: \`streetlights:on\` (Ability to switch lights on), \`streetlights:off\` (Ability to switch lights off), \`streetlights:dim\` (Ability to dim the lights)
+    - Client credentials flow
+        - Token URL: https://authserver.example/token
+        - Scopes: \`streetlights:on\` (Ability to switch lights on), \`streetlights:off\` (Ability to switch lights off), \`streetlights:dim\` (Ability to dim the lights)
+    - Authorization code flow
+        - Authorization URL: https://authserver.example/auth
+        - Token URL: https://authserver.example/token
+        - Refresh URL: https://authserver.example/refresh
+        - Scopes: \`streetlights:on\` (Ability to switch lights on), \`streetlights:off\` (Ability to switch lights off), \`streetlights:dim\` (Ability to dim the lights)
+
+**Option 3**
+
+- \`openIdConnect\`
+    - OpenID Connect URL: https://authserver.example/.well-known
+
+**Option 4**
+
+- \`oauth2\`: Flows to support OAuth 2.0
+    - Password flow
+        - Token URL: https://authserver.example/token
+        - Scopes: \`streetlights:on\` (Ability to switch lights on)
+
+**Tags:** \`env:production\` (This environment is meant for production use case), \`kind:remote\` (This server is a remote server. Not exposed by the application), \`visibility:public\` (This resource is public and available to everyone)
+
+## Operations
+
+### RECEIVE \`smartylighting/streetlights/1/0/event/{streetlightId}/lighting/measured\` (receiveLightMeasurement)
+
+The application receives this message on this channel.
+
+Inform about environmental lighting conditions of a particular streetlight.
+
+The topic on which measured values may be produced and consumed.
+
+- Operation ID: \`receiveLightMeasurement\`
+- Channel: \`smartylighting/streetlights/1/0/event/{streetlightId}/lighting/measured\`
+- Available on servers: \`production\`
+
+#### Channel parameters
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`streetlightId\` | string | yes | The ID of the streetlight. |  |
+
+#### Operation bindings
+
+**mqtt**
+
+\`\`\`json
+{
+  "qos": 1
+}
+\`\`\`
+
+#### Message
+
+##### lightMeasured (Light measured)
+
+Inform about environmental lighting conditions of a particular streetlight.
+
+- Message ID: \`receiveLightMeasurement.message\`
+- Content type: \`application/json\`
+
+###### Headers
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`my-app-header\` | integer |  |  | 0 <= value <= 100 |
+
+###### Payload
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`lumens\` | integer |  | Light intensity measured in lumens. | 0 <= value |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+###### Headers example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "my-app-header": 100
+}
+\`\`\`
+
+###### Payload example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "lumens": 0,
+  "sentAt": "2019-08-24T14:15:22Z"
+}
+\`\`\`
+
+### SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/on\` (turnOn)
+
+The application sends this message on this channel.
+
+- Operation ID: \`turnOn\`
+- Channel: \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/on\`
+- Available on servers: \`production\`
+
+#### Channel parameters
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`streetlightId\` | string | yes | The ID of the streetlight. |  |
+
+#### Operation bindings
+
+**mqtt**
+
+\`\`\`json
+{
+  "qos": 1
+}
+\`\`\`
+
+#### Message
+
+##### turnOnOff (Turn on/off)
+
+Command a particular streetlight to turn the lights on or off.
+
+- Message ID: \`turnOn.message\`
+- Content type: \`application/json\`
+
+###### Headers
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`my-app-header\` | integer |  |  | 0 <= value <= 100 |
+
+###### Payload
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`command\` | string |  | Whether to turn on or off the light. | one of: \`"on"\`, \`"off"\` |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+###### Headers example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "my-app-header": 100
+}
+\`\`\`
+
+###### Payload example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "command": "on",
+  "sentAt": "2019-08-24T14:15:22Z"
+}
+\`\`\`
+
+### SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/off\` (turnOff)
+
+The application sends this message on this channel.
+
+- Operation ID: \`turnOff\`
+- Channel: \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/off\`
+- Available on servers: \`production\`
+
+#### Channel parameters
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`streetlightId\` | string | yes | The ID of the streetlight. |  |
+
+#### Operation bindings
+
+**mqtt**
+
+\`\`\`json
+{
+  "qos": 1
+}
+\`\`\`
+
+#### Message
+
+##### turnOnOff (Turn on/off)
+
+Command a particular streetlight to turn the lights on or off.
+
+- Message ID: \`turnOn.message\`
+- Content type: \`application/json\`
+
+###### Headers
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`my-app-header\` | integer |  |  | 0 <= value <= 100 |
+
+###### Payload
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`command\` | string |  | Whether to turn on or off the light. | one of: \`"on"\`, \`"off"\` |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+###### Headers example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "my-app-header": 100
+}
+\`\`\`
+
+###### Payload example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "command": "on",
+  "sentAt": "2019-08-24T14:15:22Z"
+}
+\`\`\`
+
+### SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/dim\` (dimLight)
+
+The application sends this message on this channel.
+
+- Operation ID: \`dimLight\`
+- Channel: \`smartylighting/streetlights/1/0/action/{streetlightId}/dim\`
+- Available on servers: \`production\`
+
+#### Channel parameters
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`streetlightId\` | string | yes | The ID of the streetlight. |  |
+
+#### Operation bindings
+
+**mqtt**
+
+\`\`\`json
+{
+  "qos": 1
+}
+\`\`\`
+
+#### Message
+
+##### dimLight (Dim light)
+
+Command a particular streetlight to dim the lights.
+
+- Message ID: \`dimLight.message\`
+- Content type: \`application/json\`
+
+###### Headers
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`my-app-header\` | integer |  |  | 0 <= value <= 100 |
+
+###### Payload
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`percentage\` | integer |  | Percentage to which the light should be dimmed to. | 0 <= value <= 100 |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+###### Headers example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "my-app-header": 100
+}
+\`\`\`
+
+###### Payload example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "percentage": 100,
+  "sentAt": "2019-08-24T14:15:22Z"
+}
+\`\`\`
+
+## Messages
+
+### lightMeasured (Light measured)
+
+Inform about environmental lighting conditions of a particular streetlight.
+
+- Message ID: \`lightMeasured\`
+- Content type: \`application/json\`
+
+#### Headers
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`my-app-header\` | integer |  |  | 0 <= value <= 100 |
+
+#### Payload
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`lumens\` | integer |  | Light intensity measured in lumens. | 0 <= value |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+#### Headers example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "my-app-header": 100
+}
+\`\`\`
+
+#### Payload example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "lumens": 0,
+  "sentAt": "2019-08-24T14:15:22Z"
+}
+\`\`\`
+
+### turnOnOff (Turn on/off)
+
+Command a particular streetlight to turn the lights on or off.
+
+- Message ID: \`turnOnOff\`
+- Content type: \`application/json\`
+
+#### Headers
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`my-app-header\` | integer |  |  | 0 <= value <= 100 |
+
+#### Payload
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`command\` | string |  | Whether to turn on or off the light. | one of: \`"on"\`, \`"off"\` |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+#### Headers example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "my-app-header": 100
+}
+\`\`\`
+
+#### Payload example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "command": "on",
+  "sentAt": "2019-08-24T14:15:22Z"
+}
+\`\`\`
+
+### dimLight (Dim light)
+
+Command a particular streetlight to dim the lights.
+
+- Message ID: \`dimLight\`
+- Content type: \`application/json\`
+
+#### Headers
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`my-app-header\` | integer |  |  | 0 <= value <= 100 |
+
+#### Payload
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`percentage\` | integer |  | Percentage to which the light should be dimmed to. | 0 <= value <= 100 |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+#### Headers example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "my-app-header": 100
+}
+\`\`\`
+
+#### Payload example
+
+_This example was generated automatically from the schema._
+
+\`\`\`json
+{
+  "percentage": 100,
+  "sentAt": "2019-08-24T14:15:22Z"
+}
+\`\`\`
+
+## Schemas
+
+### \`lightMeasuredPayload\`
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`lumens\` | integer |  | Light intensity measured in lumens. | 0 <= value |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+### \`turnOnOffPayload\`
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`command\` | string |  | Whether to turn on or off the light. | one of: \`"on"\`, \`"off"\` |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+### \`dimLightPayload\`
+
+**Type:** \`object\`
+
+| Field | Type | Required | Description | Constraints |
+| --- | --- | --- | --- | --- |
+| \`percentage\` | integer |  | Percentage to which the light should be dimmed to. | 0 <= value <= 100 |
+| \`sentAt\` | string |  | Date and time when the message was sent. | format: \`date-time\` |
+
+### \`sentAt\`
+
+**Type:** \`string\`
+
+Date and time when the message was sent.
+
+**Constraints:** format: \`date-time\`
+"
+`;

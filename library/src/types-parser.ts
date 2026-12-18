@@ -2,6 +2,7 @@ import type { AsyncAPIDocumentInterface, BaseModel } from '@asyncapi/parser';
 import type { ErrorObject } from './types';
 
 export type {
+  ParserReturn,
   OperationSlotContext,
   InfoSlotContext,
   SlotContextMap,
@@ -13,11 +14,6 @@ export type NullableAsyncApi = AsyncAPIDocumentInterface | null;
 
 export interface AsyncApiState {
   validatedSchema: NullableAsyncApi;
-  error?: ErrorObject;
-}
-
-export interface ParserReturn {
-  asyncapi?: AsyncAPIDocumentInterface;
   error?: ErrorObject;
 }
 

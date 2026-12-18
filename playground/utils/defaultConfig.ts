@@ -6,10 +6,13 @@ export const defaultConfig = `{
     "servers": true,
     "messages": true,
     "schemas": true,
-    "errors": true
+    "errors": true,
+    "askAi": true,
+    "operationExamples": true
   },
   "expand":{
-    "messageExamples": false
+    "messageExamples": false,
+    "operationExamples": false
   },
   "sidebar": {
     "showServers": "byDefault",

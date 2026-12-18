@@ -67,6 +67,11 @@ export interface ErrorObject {
   }[];
 }
 
+export interface ParserReturn {
+  asyncapi?: AsyncAPIDocumentInterface;
+  error?: ErrorObject;
+}
+
 // Plugin interface
 
 export enum PluginSlot {

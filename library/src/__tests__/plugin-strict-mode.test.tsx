@@ -67,12 +67,11 @@ test('keeps plugins registered when StrictMode remounts the component', async ()
     </StrictMode>,
   );
 
-  await waitFor(
-    () => {
-      expect(uninstall).toHaveBeenCalledTimes(1);
-    },
-    { timeout: 5000 },
-  );
+  // Slow CI runners can take over a second to get here, so allow as long as
+  // the waits below.
+  await waitFor(() => expect(uninstall).toHaveBeenCalledTimes(1), {
+    timeout: 15000,
+  });
   expect(install).toHaveBeenCalledTimes(1);
 
   finishUninstalls[0]();

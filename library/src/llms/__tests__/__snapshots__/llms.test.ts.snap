@@ -1,0 +1,27 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`llms.txt renders the llmstxt.org structure 1`] = `
+"# Streetlights MQTT API 1.0.0
+
+> The Smartylighting Streetlights API allows you to remotely manage the city lights.
+
+- AsyncAPI version: 3.0.0
+- Protocols: mqtt
+- Server production: mqtt://test.mosquitto.org:{port}/ (mqtt)
+
+## Docs
+
+- [Full API reference](https://example.com/docs/llms-full.txt): every server, operation, message and schema in one Markdown file
+
+## Operations
+
+- [RECEIVE \`smartylighting/streetlights/1/0/event/{streetlightId}/lighting/measured\` (receiveLightMeasurement)](https://example.com/docs/operations/receiveLightMeasurement.md): Inform about environmental lighting conditions of a particular streetlight.
+- [SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/on\` (turnOn)](https://example.com/docs/operations/turnOn.md)
+- [SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/turn/off\` (turnOff)](https://example.com/docs/operations/turnOff.md)
+- [SEND \`smartylighting/streetlights/1/0/action/{streetlightId}/dim\` (dimLight)](https://example.com/docs/operations/dimLight.md)
+
+## Optional
+
+- [AsyncAPI document](https://example.com/asyncapi.json): the machine-readable source of this reference
+"
+`;

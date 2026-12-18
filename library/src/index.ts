@@ -24,6 +24,12 @@ function AsyncApiComponentWP(props: AsyncApiComponentWPProps) {
   return React.createElement(AsyncApiComponentWPBase, { ...props, schema });
 }
 export type { ConfigInterface } from './config/config';
+export type {
+  AiConfig,
+  ExamplesConfig,
+  MarkdownConfig,
+} from './config/config';
+export type { ChatProvider, McpServerConfig } from './helpers/ai';
 export {
   PLUGIN_EVENT_READY,
   PLUGIN_EVENT_ERROR,
@@ -32,6 +38,7 @@ export {
 export { PluginSlot, PayloadType } from './types';
 export type {
   FetchingSchemaInterface,
+  ErrorObject,
   AsyncApiPlugin,
   PluginAPI,
   PluginContext,
@@ -46,6 +53,29 @@ export type {
   InfoSlotContext,
 } from './types';
 export type { ExtensionComponentProps } from './types-parser';
+
+export {
+  documentToMarkdown,
+  operationToMarkdown,
+  schemaToMarkdown,
+  schemaToRows,
+} from './markdown';
+export { generateLlmsFiles, generateLlmsTxt } from './llms';
+export { getOperationExamples } from './examples';
+export type {
+  CodeSample,
+  OperationExamples,
+  OperationExamplesOptions,
+  SkippedSample,
+} from './examples';
+export type { LlmsFiles, LlmsOptions } from './llms';
+export { AsyncApiParseError, generateLlmsFilesFromSpec } from './llms/fromSpec';
+export type { LlmsFromSpecOptions } from './llms/fromSpec';
+export type {
+  MarkdownOptions,
+  SchemaRow,
+  SchemaToMarkdownOptions,
+} from './markdown';
 
 export { AsyncApiComponentWP, hljs };
 export default AsyncApiComponent;

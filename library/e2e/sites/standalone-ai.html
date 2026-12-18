@@ -1,0 +1,68 @@
+<html>
+  <body>
+    <div id="spec"></div>
+
+    <script src="../../browser/standalone/index.js"></script>
+    <link rel="stylesheet" href="../../styles/default.min.css" />
+    <script>
+      const payload = {
+        type: 'object',
+        properties: {
+          lumens: { type: 'integer', minimum: 0 },
+          sentAt: { type: 'string', format: 'date-time' },
+        },
+      };
+      const schema = {
+        asyncapi: '3.0.0',
+        info: {
+          title: 'Streetlights',
+          version: '1.0.0',
+        },
+        servers: {
+          broker: {
+            host: 'broker.example.org:9092',
+            protocol: 'kafka',
+          },
+          mosquitto: {
+            host: 'mqtt.example.org',
+            protocol: 'mqtt',
+          },
+        },
+        channels: {
+          lightingMeasured: {
+            address: 'lighting.measured',
+            servers: [{ $ref: '#/servers/broker' }],
+            messages: {
+              measured: { payload },
+            },
+          },
+          turnOnChannel: {
+            address: 'light/turn-on',
+            servers: [{ $ref: '#/servers/mosquitto' }],
+            messages: {
+              turnOn: { payload },
+            },
+          },
+        },
+        operations: {
+          sendLightMeasurement: {
+            action: 'send',
+            channel: { $ref: '#/channels/lightingMeasured' },
+          },
+          turnOn: {
+            action: 'send',
+            channel: { $ref: '#/channels/turnOnChannel' },
+          },
+        },
+      };
+      const config = {
+        show: { askAi: true, operationExamples: true },
+        ai: { markdownUrl: 'https://example.com/docs/llms-full.txt' },
+      };
+      AsyncApiStandalone.render(
+        { schema, config },
+        document.getElementById('spec'),
+      );
+    </script>
+  </body>
+</html>

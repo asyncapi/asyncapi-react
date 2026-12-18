@@ -804,8 +804,7 @@ export class SchemaHelpers {
       };
     }
     if (typeof value !== 'object') {
-      const stringValue =
-        typeof value === 'string' ? value : value.toString();
+      const stringValue = String(value);
       return {
         type: 'string',
         const: stringValue,

@@ -7,6 +7,7 @@ This directory contains the following documents that relate to the project:
 - development:
   - [Development Guide](./development/guide.md) describes how to set up a development environment, write, and run tests. It also contains the naming and architecture convention.
 - features:
+  - [AI and LLM features](./features/llm-export.md) describes the "Ask AI" menus, code samples and agent prompts, and how to generate and host Markdown and llms.txt files.
   - [Anchors](./features/anchors.md) describes internal anchors in the AsyncAPI component.
   - [Highlight markdown's code blocks](./features/highlight.md) describes how to add custom language configuration for `highlight.js` used in the component.
 - usage:
