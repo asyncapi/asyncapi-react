@@ -71,6 +71,10 @@ export const Example: React.FunctionComponent<ExampleProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.expand]);
 
+  const generatedExample = examples.length
+    ? undefined
+    : MessageHelpers.generateExampleValue(schema.json());
+
   return (
     <div className="mt-4">
       <div>
@@ -103,6 +107,10 @@ export const Example: React.FunctionComponent<ExampleProps> = ({
                 )}
                 <div className="mt-1">
                   <JSONSnippet
+                    serialize={
+                      typeof example.example !== 'string' ||
+                      !/^\s*(?:`{3,}|~{3,})/.test(example.example)
+                    }
                     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
                     snippet={MessageHelpers.sanitizeExample(example.example)}
                   />
@@ -110,17 +118,14 @@ export const Example: React.FunctionComponent<ExampleProps> = ({
               </li>
             ))}
           </ul>
-        ) : (
+        ) : generatedExample !== undefined ? (
           <div className="mt-4">
-            <JSONSnippet
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-              snippet={MessageHelpers.generateExample(schema.json())}
-            />
+            <JSONSnippet serialize snippet={generatedExample} />
             <h6 className="text-xs font-bold text-gray-600 italic mt-2">
               This example has been generated automatically.
             </h6>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
