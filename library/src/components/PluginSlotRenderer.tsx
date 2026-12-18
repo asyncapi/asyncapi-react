@@ -23,6 +23,15 @@ function getContextResetKeys(context: SlotContext): unknown[] {
   return [context.info.json<unknown>()];
 }
 
+function getRenderErrorMessage(error: unknown): string {
+  try {
+    return String(error instanceof Error ? error.message : error);
+  } catch {
+    // The diagnostic must not break the error boundary's fallback.
+    return 'Unknown plugin render error';
+  }
+}
+
 const SlotRenderer: React.FC<SlotRendererProps> = ({
   context,
   pluginManager,
@@ -56,7 +65,9 @@ const SlotRenderer: React.FC<SlotRendererProps> = ({
           onError={(error) =>
             pluginManager.emit(PLUGIN_EVENT_ERROR, {
               pluginName,
-              message: error instanceof Error ? error.message : String(error),
+              message: getRenderErrorMessage(error),
+              phase: 'render',
+              slot,
               timestamp: new Date().toISOString(),
             })
           }
@@ -70,4 +81,4 @@ const SlotRenderer: React.FC<SlotRendererProps> = ({
   );
 };
 
-export { SlotRenderer };
+export { SlotRenderer, getRenderErrorMessage };

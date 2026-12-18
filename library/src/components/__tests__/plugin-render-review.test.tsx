@@ -6,7 +6,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { AsyncAPIDocumentInterface } from '@asyncapi/parser';
 
-import { SlotRenderer } from '../PluginSlotRenderer';
+import { getRenderErrorMessage, SlotRenderer } from '../PluginSlotRenderer';
 import { PluginManager } from '../../helpers/pluginManager';
 import { CommonHelpers, Parser } from '../../helpers';
 import { PLUGIN_EVENT_ERROR } from '../../constants';
@@ -110,6 +110,8 @@ test.each([PluginSlot.OPERATION, PluginSlot.INFO])(
   async (slot) => {
     const manager = new PluginManager({});
     const attempts = jest.fn();
+    const onError = jest.fn();
+    manager.on(PLUGIN_EVENT_ERROR, onError);
 
     const BrokenPlugin = () => {
       attempts();
@@ -136,6 +138,13 @@ test.each([PluginSlot.OPERATION, PluginSlot.INFO])(
 
     expect(screen.getByRole('alert').textContent).toBe(fallback);
     expect(attempts).toHaveBeenCalledTimes(initialAttempts);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        phase: 'render',
+        slot,
+      }),
+    );
   },
 );
 
@@ -180,5 +189,14 @@ test('reports render failures using the registered plugin names', async () => {
       pluginName: 'second-owner',
       message: renderFailureMessage,
     }),
+  );
+});
+
+test('formats non-Error render failures without throwing', () => {
+  const unformattable: unknown = Object.create(null);
+
+  expect(getRenderErrorMessage('Plugin failed')).toBe('Plugin failed');
+  expect(getRenderErrorMessage(unformattable)).toBe(
+    'Unknown plugin render error',
   );
 });
