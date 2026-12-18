@@ -52,8 +52,30 @@ class PluginManager implements MessageBus {
   >();
   /** Pub/sub listeners keyed by event name (e.g. `specLoaded`, `plugin:error`). */
   private readonly eventListeners = new Map<string, Set<EventListener>>();
+  private readonly changeListeners = new Set<() => void>();
   /** Shared read-only context exposed to plugins via `getContext()`. */
   private context: PluginContext;
+
+  /** @internal Subscribes the host to plugin registry changes. */
+  subscribeToChanges(listener: () => void): () => void {
+    if (this.destroyed) return () => undefined;
+
+    this.changeListeners.add(listener);
+
+    return () => {
+      this.changeListeners.delete(listener);
+    };
+  }
+
+  private notifyChanges(): void {
+    Array.from(this.changeListeners).forEach((listener) => {
+      try {
+        listener();
+      } catch (error) {
+        console.error('Plugin change listener failed:', error);
+      }
+    });
+  }
 
   constructor(initialContext: PluginContext) {
     this.context = initialContext;
@@ -115,6 +137,7 @@ class PluginManager implements MessageBus {
       entry.controller.abort();
       this.removePluginComponents(plugin.name);
       this.removePluginListeners(entry);
+      this.notifyChanges();
       if (wasCancelled) {
         await this.trackUninstall(entry);
         entry.resolveCompletion();
@@ -151,6 +174,7 @@ class PluginManager implements MessageBus {
       timestamp: new Date().toISOString(),
     });
     entry.resolveCompletion();
+    this.notifyChanges();
     return true;
   }
 
@@ -184,8 +208,11 @@ class PluginManager implements MessageBus {
     this.removePluginComponents(pluginName);
     if (entry) {
       this.removePluginListeners(entry);
-      return this.trackUninstall(entry);
+      const teardown = this.trackUninstall(entry);
+      this.notifyChanges();
+      return teardown;
     }
+    this.notifyChanges();
     return pendingEntry!.completion;
   }
 
@@ -208,6 +235,8 @@ class PluginManager implements MessageBus {
     });
     this.pendingUninstalls.forEach((uninstall) => teardowns.add(uninstall));
     this.slotComponents.clear();
+    this.notifyChanges();
+    this.changeListeners.clear();
     await Promise.all(Array.from(teardowns));
     this.eventListeners.clear();
   }
@@ -295,6 +324,10 @@ class PluginManager implements MessageBus {
         });
 
         this.slotComponents.get(slot)!.sort((a, b) => b.priority - a.priority);
+
+        if (this.plugins.has(plugin.name)) {
+          this.notifyChanges();
+        }
       },
 
       onSpecLoaded: (callback) => {
