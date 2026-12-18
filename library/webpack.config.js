@@ -2,6 +2,17 @@ const path = require('path');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const NodePolyfillPlugin = require('node-polyfill-webpack-plugin');
+const { IgnorePlugin } = require('webpack');
+
+/**
+ * js-yaml 3 (used by @asyncapi/converter) only needs esprima for the unsafe
+ * `!!js/function` YAML type, loads it in a try/catch, and works without it.
+ * The component never parses YAML with js-yaml, so leave esprima out.
+ */
+const ignoreEsprima = new IgnorePlugin({
+  resourceRegExp: /^esprima$/,
+  contextRegExp: /js-yaml/,
+});
 
 const umdBundle = {
   entry: {
@@ -65,6 +76,7 @@ const umdBundle = {
      */
     // new BundleAnalyzerPlugin(),
     new NodePolyfillPlugin(),
+    ignoreEsprima,
   ],
 };
 
@@ -139,6 +151,7 @@ const standaloneBundle = {
      */
     // new BundleAnalyzerPlugin(),
     new NodePolyfillPlugin(),
+    ignoreEsprima,
   ],
 };
 

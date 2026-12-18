@@ -5,3 +5,5 @@ export * from './specification';
 export * from './server';
 export * from './message';
 export * from './schema';
+export * from './clipboard';
+export * from './ai';

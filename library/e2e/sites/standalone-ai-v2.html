@@ -1,0 +1,45 @@
+<html>
+  <body>
+    <div id="spec"></div>
+
+    <script src="../../browser/standalone/index.js"></script>
+    <link rel="stylesheet" href="../../styles/default.min.css" />
+    <script>
+      const schema = {
+        asyncapi: '2.6.0',
+        info: {
+          title: 'Accounts',
+          version: '1.0.0',
+        },
+        servers: {
+          broker: {
+            url: 'broker.example.org:9092',
+            protocol: 'kafka',
+          },
+        },
+        channels: {
+          'user.signedup': {
+            subscribe: {
+              operationId: 'onUserSignedUp',
+              message: {
+                payload: {
+                  type: 'object',
+                  properties: {
+                    userId: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      };
+      const config = {
+        show: { operationExamples: true },
+      };
+      AsyncApiStandalone.render(
+        { schema, config },
+        document.getElementById('spec'),
+      );
+    </script>
+  </body>
+</html>
