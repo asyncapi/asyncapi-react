@@ -27,8 +27,12 @@ function createContext(): OperationSlotContext {
   return {
     slot: PluginSlot.OPERATION,
     document: {} as AsyncAPIDocumentInterface,
-    operation: {} as OperationInterface,
-    channel: {} as ChannelInterface,
+    operation: {
+      json: jest.fn().mockReturnValue({}),
+    } as unknown as OperationInterface,
+    channel: {
+      json: jest.fn().mockReturnValue({}),
+    } as unknown as ChannelInterface,
     channelName: 'test/channel',
     type: PayloadType.SEND,
   };
