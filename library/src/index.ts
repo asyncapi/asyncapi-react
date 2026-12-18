@@ -24,11 +24,7 @@ function AsyncApiComponentWP(props: AsyncApiComponentWPProps) {
   return React.createElement(AsyncApiComponentWPBase, { ...props, schema });
 }
 export type { ConfigInterface } from './config/config';
-export type {
-  AiConfig,
-  ExamplesConfig,
-  MarkdownConfig,
-} from './config/config';
+export type { AiConfig, ExamplesConfig, MarkdownConfig } from './config/config';
 export type { ChatProvider, McpServerConfig } from './helpers/ai';
 export {
   PLUGIN_EVENT_READY,
