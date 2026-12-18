@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AsyncAPIDocumentInterface } from '@asyncapi/parser';
 
 import AsyncApiComponent from '../../..';
+import { Operation } from '../Operation';
 import { OperationAskAiMenu } from '../OperationAskAiMenu';
 import {
   EXAMPLES_STATUS,
@@ -15,8 +16,11 @@ import {
 } from '../OperationExamples';
 import { STATUS } from '../../AsyncApi/askAiItems';
 import { ConfigContext, SpecificationContext } from '../../../contexts';
+import { PluginContext } from '../../../contexts/usePlugin';
 import { ConfigInterface } from '../../../config';
 import { Parser } from '../../../helpers';
+import { PluginManager } from '../../../helpers/pluginManager';
+import { PayloadType, PluginSlot } from '../../../types';
 import * as examplesModule from '../../../examples';
 import { operationToMarkdown } from '../../../markdown';
 import streetlightsKafka from '../../../__tests__/docs/v3/streetlights-kafka.json';
@@ -429,5 +433,70 @@ describe('Operation with AI features', () => {
     expect(screen.queryByText(/Accepts the following message/i)).toBeNull();
     expect(screen.queryByRole('button', { name: CODE_SAMPLES })).toBeNull();
     expect(result.container.querySelector('.examples')).toBeNull();
+  });
+
+  test('keeps operation details and plugin components mounted when toggling operationExamples on message-less operations', async () => {
+    const asyncapi = await parse(zeroMessageSchema);
+    const operation = operationById(asyncapi, 'sendPing');
+    const channel = asyncapi.channels().get('ping')!;
+    const onMount = jest.fn<void, []>();
+    const onUnmount = jest.fn<void, []>();
+    const probeTestId = 'operation-plugin-probe';
+
+    const ProbePluginComponent: React.FC = () => {
+      React.useEffect(() => {
+        onMount();
+        return () => {
+          onUnmount();
+        };
+      }, []);
+      return <div data-testid={probeTestId}>probe</div>;
+    };
+
+    const pluginManager = new PluginManager({
+      schema: zeroMessageSchema,
+    });
+    await pluginManager.register({
+      name: 'operation-probe-plugin',
+      version: '1.0.0',
+      install: (api) => {
+        api.registerComponent(PluginSlot.OPERATION, ProbePluginComponent);
+      },
+    });
+
+    const renderOperation = (showOperationExamples: boolean) => (
+      <ConfigContext.Provider
+        value={{ show: { operationExamples: showOperationExamples } }}
+      >
+        <SpecificationContext.Provider value={asyncapi}>
+          <PluginContext.Provider value={pluginManager}>
+            <Operation
+              type={PayloadType.SEND}
+              operation={operation}
+              channelName={channel.address()!}
+              channel={channel}
+            />
+          </PluginContext.Provider>
+        </SpecificationContext.Provider>
+      </ConfigContext.Provider>
+    );
+
+    const { rerender } = render(renderOperation(true));
+    const initialProbe = screen.getByTestId(probeTestId);
+    expect(screen.getByRole('button', { name: CODE_SAMPLES })).toBeDefined();
+    expect(onMount).toHaveBeenCalledTimes(1);
+    expect(onUnmount).toHaveBeenCalledTimes(0);
+
+    rerender(renderOperation(false));
+    expect(screen.queryByRole('button', { name: CODE_SAMPLES })).toBeNull();
+    expect(screen.getByTestId(probeTestId)).toBe(initialProbe);
+    expect(onMount).toHaveBeenCalledTimes(1);
+    expect(onUnmount).toHaveBeenCalledTimes(0);
+
+    rerender(renderOperation(true));
+    expect(screen.getByRole('button', { name: CODE_SAMPLES })).toBeDefined();
+    expect(screen.getByTestId(probeTestId)).toBe(initialProbe);
+    expect(onMount).toHaveBeenCalledTimes(1);
+    expect(onUnmount).toHaveBeenCalledTimes(0);
   });
 });

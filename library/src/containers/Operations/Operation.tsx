@@ -52,8 +52,8 @@ export const Operation: React.FunctionComponent<Props> = (props) => {
     channel.parameters() !== undefined
       ? SchemaHelpers.parametersToSchema(channel.parameters())
       : undefined;
-  // Code samples belong to the operation, so they go in the first
-  // message's examples.
+  // Code samples belong to the operation: they go in the first message's
+  // examples, or in the operation's own Examples panel when it has none.
   const codeFor = config.show?.operationExamples ? operation : undefined;
   const messages = operation.messages().all();
   const operationDetails = (
@@ -125,16 +125,14 @@ export const Operation: React.FunctionComponent<Props> = (props) => {
 
   return (
     <div>
-      {messages.length === 0 && codeFor ? (
-        <div className="panel-item">
-          <div className="panel-item--center px-8">{operationDetails}</div>
+      <div className="panel-item">
+        <div className="panel-item--center px-8">{operationDetails}</div>
+        {messages.length === 0 && codeFor && (
           <div className="panel-item--right px-8">
             <MessageExample operation={codeFor} />
           </div>
-        </div>
-      ) : (
-        <div className="panel-item--center px-8">{operationDetails}</div>
-      )}
+        )}
+      </div>
 
       {messages.length > 0 && (
         <div
