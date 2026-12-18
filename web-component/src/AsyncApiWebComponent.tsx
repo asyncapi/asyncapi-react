@@ -54,31 +54,61 @@ export interface AsyncApiWebComponentProps extends AsyncApiProps {
 }
 
 export class AsyncApiWebComponent extends React.Component<AsyncApiWebComponentProps> {
-  private lastUrlCheck: number = Date.now();
+  private previousRequest?: {
+    schema: FetchingSchemaInterface;
+    optionsKey: string | RequestInit | undefined;
+    parserOptions: unknown;
+    timestamp: number;
+  };
 
-  shouldComponentUpdate(nextProps: Readonly<AsyncApiWebComponentProps>) {
-    const prevSchema = retrieveSchemaProp(this.props);
-    const nextSchema = retrieveSchemaProp(nextProps);
+  private getSchemaForRender(): FetchingSchemaInterface {
+    const schema = retrieveSchemaProp(this.props);
 
-    if (!prevSchema || !nextSchema || !prevSchema.url || !nextSchema.url) {
-      return true;
+    if (!schema.url) {
+      this.previousRequest = undefined;
+      return schema;
     }
-    if (prevSchema.url === nextSchema.url) {
-      const dateNow = Date.now();
-      // if the difference between updates of the same urls occurred less or equal than 25 milliseconds, consider no change.
-      if (this.lastUrlCheck <= dateNow - 25) {
-        this.lastUrlCheck = dateNow;
-        return true;
-      }
-      return false;
+
+    const now = Date.now();
+    const previous = this.previousRequest;
+    const parserOptions: unknown = this.props.config?.parserOptions;
+
+    // Explicit fetch options are already normalized through JSON.
+    // Preserve reference identity for options supplied directly via schema,
+    // since they may contain non-serializable values such as AbortSignal.
+    const optionsKey =
+      this.props.schemaUrl &&
+      this.props.schemaUrl !== 'undefined' &&
+      this.props.schemaFetchOptions
+        ? JSON.stringify(schema.requestOptions)
+        : (this.props.schema as FetchingSchemaInterface | undefined)
+            ?.requestOptions;
+
+    // Deduplicate the request rather than suppressing the entire render.
+    if (
+      previous &&
+      previous.schema.url === schema.url &&
+      previous.optionsKey === optionsKey &&
+      previous.parserOptions === parserOptions &&
+      now - previous.timestamp < 25
+    ) {
+      return previous.schema;
     }
-    return true;
+
+    this.previousRequest = {
+      schema,
+      optionsKey,
+      parserOptions,
+      timestamp: now,
+    };
+
+    return schema;
   }
 
   render() {
     const props = this.props;
     const finalCssImportPath = props.cssImportPath ?? 'assets/default.min.css';
-    const schema = retrieveSchemaProp(this.props);
+    const schema = this.getSchemaForRender();
 
     return (
       <>
