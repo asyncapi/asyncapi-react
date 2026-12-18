@@ -33,6 +33,16 @@ export function messageName(message: MessageInterface): string {
   return title && title !== label ? `${label} (${title})` : label;
 }
 
+function exampleJson(value: unknown, preserveMarkdown = false): string {
+  if (
+    typeof value === 'string' &&
+    !(preserveMarkdown && /^\s*(?:`{3,}|~{3,})/.test(value))
+  ) {
+    return JSON.stringify(value);
+  }
+  return json(value);
+}
+
 function examplesToMarkdown(
   type: 'Payload' | 'Headers',
   schema: SchemaInterface,
@@ -49,19 +59,22 @@ function examplesToMarkdown(
         return blocks(
           `**${title}**`,
           example.summary,
-          fence(json(MessageHelpers.sanitizeExample(example.example)), 'json'),
+          fence(
+            exampleJson(MessageHelpers.sanitizeExample(example.example), true),
+            'json',
+          ),
         );
       }),
     );
   }
-  const generated: unknown = MessageHelpers.generateExample(schema.json());
-  if (generated === '' || generated === undefined) {
+  const generated: unknown = MessageHelpers.generateExampleValue(schema.json());
+  if (generated === undefined) {
     return '';
   }
   return blocks(
     heading(level, `${type} example`),
     '_This example was generated automatically from the schema._',
-    fence(json(generated), 'json'),
+    fence(exampleJson(generated), 'json'),
   );
 }
 
