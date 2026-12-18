@@ -8,7 +8,7 @@ PACKAGE_NAME="@asyncapi/react-component"
 TARGET_VERSION="${VERSION:-}"
 TARGET_VERSION="${TARGET_VERSION#v}"
 POLL_INTERVAL_SECONDS="${POLL_INTERVAL_SECONDS:-15}"
-MAX_ATTEMPTS="${MAX_ATTEMPTS:-40}"
+MAX_ATTEMPTS="${MAX_ATTEMPTS:-60}"
 
 if [[ -z "$TARGET_VERSION" ]]; then
   echo "Error: VERSION environment variable must be set (for example, v3.3.0 or 3.3.0)." >&2
