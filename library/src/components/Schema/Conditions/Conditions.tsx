@@ -1,14 +1,15 @@
 import React from 'react';
-import { SchemaInterface } from '@asyncapi/parser';
 import { Schema } from '../Schema';
-import { SchemaHelpers } from '../../../helpers';
+import { SchemaHelpers, SchemaLike } from '../../../helpers/no-parser';
 
 interface ConditionsProps {
-  schema: SchemaInterface;
-  dependentSchemas?: SchemaInterface;
+  schema: SchemaLike;
+  dependentSchemas?: Record<string, SchemaLike>;
 }
 
 export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
+  const thenSchema = schema.then?.();
+
   return (
     <div className={`space-y-2 bg-blue-100 border rounded rounded-tl-none p-4`}>
       {schema.oneOf()?.length && (
@@ -24,7 +25,7 @@ export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
                 idx,
                 '',
                 '',
-                s.title() ?? s.id(),
+                s.title() ?? s.id?.(),
               )}
             />
           ))}
@@ -44,7 +45,7 @@ export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
                 idx,
                 '',
                 '',
-                s.title() ?? s.id(),
+                s.title() ?? s.id?.(),
               )}
             />
           ))}
@@ -64,7 +65,7 @@ export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
                 idx,
                 '',
                 '',
-                s.title() ?? s.id(),
+                s.title() ?? s.id?.(),
               )}
             />
           ))}
@@ -92,8 +93,8 @@ export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
       {schema.if() && (
         <div className="">
           <Schema schema={schema.if()} schemaName="If schema adheres to:" />
-          {schema.then() && (
-            <Schema schema={schema.then()} schemaName="Then must adhere to:" />
+          {thenSchema && (
+            <Schema schema={thenSchema} schemaName="Then must adhere to:" />
           )}
           {schema.else() && (
             <Schema schema={schema.else()} schemaName="Otherwise:" />
@@ -101,9 +102,16 @@ export const Conditions = ({ schema, dependentSchemas }: ConditionsProps) => {
         </div>
       )}
 
-      {dependentSchemas && (
-        <Schema schema={dependentSchemas} schemaName="Dependent schemas:" />
-      )}
+      {dependentSchemas &&
+        Object.entries(dependentSchemas).map(
+          ([propertyName, dependentSchema]) => (
+            <Schema
+              key={propertyName}
+              schema={dependentSchema}
+              schemaName={`Dependent schema: ${propertyName}`}
+            />
+          ),
+        )}
     </div>
   );
 };

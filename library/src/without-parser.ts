@@ -21,7 +21,7 @@ export type {
   SchemaToMarkdownOptions,
 } from './markdown';
 
-import { hljs } from './helpers';
+import { hljs } from './helpers/marked';
 
 export { hljs };
 export default AsyncApiComponent;

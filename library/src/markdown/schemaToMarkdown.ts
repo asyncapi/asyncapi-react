@@ -1,6 +1,4 @@
-import { SchemaInterface } from '@asyncapi/parser';
-
-import { SchemaHelpers } from '../helpers/schema';
+import { SchemaHelpers, SchemaLike } from '../helpers/no-parser';
 import { DEFAULT_SCHEMA_DEPTH } from './types';
 import { blocks, escapeCell, inlineCode, nestMarkdown, table } from './utils';
 
@@ -34,7 +32,7 @@ function formatValue(value: unknown): string {
   return inlineCode(SchemaHelpers.prettifyValue(value));
 }
 
-export function schemaType(schema: SchemaInterface): string {
+export function schemaType(schema: SchemaLike): string {
   const type = SchemaHelpers.toSchemaType(schema);
   return schema.isCircular() ? `${type}${CIRCULAR_SUFFIX}` : type;
 }
@@ -42,7 +40,7 @@ export function schemaType(schema: SchemaInterface): string {
 /**
  * Every constraint a reader needs to build a valid value, in a short form.
  */
-export function schemaConstraints(schema: SchemaInterface): string[] {
+export function schemaConstraints(schema: SchemaLike): string[] {
   if (schema.isBooleanSchema()) {
     return [];
   }
@@ -90,7 +88,7 @@ export function schemaConstraints(schema: SchemaInterface): string[] {
 
 interface Child {
   key: string;
-  schema: SchemaInterface;
+  schema: SchemaLike;
   required: boolean;
 }
 
@@ -99,7 +97,7 @@ interface Child {
  * which describe the same value.
  */
 function requiredNames(
-  schema: SchemaInterface,
+  schema: SchemaLike,
   seen = new Set<unknown>(),
 ): string[] {
   if (schema.isBooleanSchema() || seen.has(schema.json())) {
@@ -113,10 +111,10 @@ function requiredNames(
 }
 
 function childrenOf(
-  schema: SchemaInterface,
+  schema: SchemaLike,
   inheritedRequired: string[] = [],
 ): {
-  merged: SchemaInterface[];
+  merged: SchemaLike[];
   children: Child[];
 } {
   if (schema.isBooleanSchema()) {
@@ -167,7 +165,7 @@ function childrenOf(
   return { merged, children };
 }
 
-function hasChildren(schema: SchemaInterface): boolean {
+function hasChildren(schema: SchemaLike): boolean {
   const { merged, children } = childrenOf(schema);
   return merged.length > 0 || children.length > 0;
 }
@@ -179,7 +177,7 @@ function hasChildren(schema: SchemaInterface): boolean {
  * member allows no value and shows as `never`; a `true` member adds nothing.
  */
 function allOfConstraints(
-  schema: SchemaInterface,
+  schema: SchemaLike,
   seen = new Set<unknown>(),
 ): string[] {
   if (schema.isBooleanSchema()) {
@@ -218,14 +216,14 @@ function allOfConstraints(
  * The root schema itself is not a row: describe it separately.
  */
 export function schemaToRows(
-  schema: SchemaInterface,
+  schema: SchemaLike,
   options: SchemaToMarkdownOptions = {},
 ): SchemaRow[] {
   const maxDepth = options.depth ?? DEFAULT_SCHEMA_DEPTH;
   const rows: SchemaRow[] = [];
 
   const walk = (
-    current: SchemaInterface,
+    current: SchemaLike,
     path: string,
     depth: number,
     ancestors: Set<unknown>,
@@ -298,7 +296,7 @@ export function rowsToTable(rows: SchemaRow[]): string {
  * table of its nested fields.
  */
 export function schemaToMarkdown(
-  schema: SchemaInterface | undefined,
+  schema: SchemaLike | undefined,
   options: SchemaToMarkdownOptions = {},
 ): string {
   if (!schema) {

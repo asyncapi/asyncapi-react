@@ -7,7 +7,7 @@ import {
   TagsInterface,
 } from '@asyncapi/parser';
 
-import { SchemaHelpers } from '../../helpers/schema';
+import { SchemaHelpers } from '../../helpers/no-parser';
 import { ServerHelpers } from '../../helpers/server';
 import {
   blocks,

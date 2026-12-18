@@ -1,19 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import {
-  MessageInterface,
-  OperationInterface,
-  SchemaInterface,
-} from '@asyncapi/parser';
-
+import type { OperationInterface } from '@asyncapi/parser';
+import { SchemaLike } from '../../helpers/no-parser';
 import { CollapseButton, JSONSnippet } from '../../components';
-import { MessageHelpers } from '../../helpers/message';
+import { MessageHelpers, MessageLike } from '../../helpers/message';
 import { MessageExample as MessageExampleType } from '../../types';
 import { useConfig } from '../../contexts';
 import { OperationExamples } from '../Operations/OperationExamples';
 
 interface Props {
-  message: MessageInterface;
-  /** Adds a "Code" row with code samples that implement this operation. */
+  message: MessageLike;
   operation?: OperationInterface;
 }
 
@@ -52,7 +47,7 @@ export const MessageExample: React.FunctionComponent<Props> = ({
 
 interface ExampleProps {
   type: 'Payload' | 'Headers';
-  schema: SchemaInterface;
+  schema: SchemaLike;
   examples?: MessageExampleType[];
 }
 

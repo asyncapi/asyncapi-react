@@ -5,7 +5,7 @@ import {
 } from '@asyncapi/parser';
 
 import { CommonHelpers } from '../../helpers/common';
-import { SchemaHelpers } from '../../helpers/schema';
+import { SchemaHelpers } from '../../helpers/no-parser';
 import { OPERATIONS_TEXT } from '../../constants';
 import { PayloadType } from '../../types';
 import { schemaToMarkdown } from '../schemaToMarkdown';

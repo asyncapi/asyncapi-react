@@ -1,6 +1,6 @@
 import { AsyncAPIDocumentInterface, ServerInterface } from '@asyncapi/parser';
 
-import { SchemaHelpers } from '../../helpers/schema';
+import { SchemaHelpers } from '../../helpers/no-parser';
 import { SERVERS_TEXT } from '../../constants';
 import { schemaToMarkdown } from '../schemaToMarkdown';
 import { ResolvedMarkdownOptions } from '../types';

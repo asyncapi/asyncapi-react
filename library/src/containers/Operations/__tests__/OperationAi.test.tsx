@@ -344,7 +344,9 @@ describe('Operation with AI features', () => {
     await waitFor(() =>
       expect(result.container.querySelector('#introduction')).not.toBeNull(),
     );
-    expect(screen.getAllByRole('button', { name: 'Payload' })).toHaveLength(2);
+    expect(
+      result.container.querySelectorAll('button span.break-anywhere.text-sm'),
+    ).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: CODE_SAMPLES })).toHaveLength(
       1,
     );
