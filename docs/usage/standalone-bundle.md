@@ -34,7 +34,7 @@ Check how to use the Standalone bundle in:
       AsyncApiStandalone.render({
         schema: {
           url: 'https://raw.githubusercontent.com/asyncapi/spec/v2.0.0/examples/2.0.0/streetlights.yml',
-          options: { method: "GET", mode: "cors" },
+          requestOptions: { method: "GET", mode: "cors" },
         },
         config: {
           show: {
