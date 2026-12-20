@@ -4,7 +4,7 @@ Read the document to find out how to use React AsyncAPI component in the NextJS 
 
 ## Prerequisites
 
-First read the [Readme](../../Readme.md) document and install the React AsyncAPI component by:
+First read the [Readme](../../README.md) document and install the React AsyncAPI component by:
 
 ```sh
 npm install --save @asyncapi/react-component@next
