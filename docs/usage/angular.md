@@ -9,7 +9,7 @@ If you wanna use the React AsyncAPI component in your Angular project, you have 
 
 ### Prerequisites
 
-First read the [Readme](../../Readme.md) document and install the React AsyncAPI component by:
+First read the [Readme](../../README.md) document and install the React AsyncAPI component by:
 
 ```sh
 npm install --save @asyncapi/react-component
