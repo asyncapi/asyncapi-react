@@ -221,7 +221,9 @@
         "payload": {
           "schemaFormat": "application/vnd.apache.avro;version=1.9.0",
           "schema": {
-            "$ref": "https://www.asyncapi.com/resources/casestudies/adeo/CostingRequestPayload.avsc"
+            "type": "record",
+            "name": "CostingRequestPayload",
+            "fields": [{ "name": "requestId", "type": "string" }]
           }
         }
       },
@@ -262,14 +264,16 @@
         "bindings": {
           "kafka": {
             "key": {
-              "$ref": "https://deploy-preview-921--asyncapi-website.netlify.app/resources/casestudies/adeo/CostingResponseKey.avsc"
+              "type": "string"
             }
           }
         },
         "payload": {
           "schemaFormat": "application/vnd.apache.avro;version=1.9.0",
           "schema": {
-            "$ref": "https://deploy-preview-921--asyncapi-website.netlify.app/resources/casestudies/adeo/CostingResponsePayload.avsc"
+            "type": "record",
+            "name": "CostingResponsePayload",
+            "fields": [{ "name": "calculationId", "type": "string" }]
           }
         }
       }

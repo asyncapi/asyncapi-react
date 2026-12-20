@@ -40,7 +40,7 @@ describe('AsyncAPI component', () => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
       await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
       );
     });
 
@@ -49,7 +49,7 @@ describe('AsyncAPI component', () => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
       await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
       );
     });
 
@@ -58,7 +58,7 @@ describe('AsyncAPI component', () => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
       await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
       );
     });
 
@@ -67,7 +67,7 @@ describe('AsyncAPI component', () => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
       await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
       );
     });
 
@@ -76,7 +76,7 @@ describe('AsyncAPI component', () => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
       await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
       );
     });
 
@@ -85,7 +85,7 @@ describe('AsyncAPI component', () => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
       await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
       );
     });
 
@@ -94,7 +94,7 @@ describe('AsyncAPI component', () => {
       const result = render(<AsyncApiComponent schema={schema} />);
 
       await waitFor(() =>
-        expect(result.container.querySelector('#introduction')).toBeDefined(),
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
       );
     });
   });
@@ -112,7 +112,7 @@ describe('AsyncAPI component', () => {
     const result = render(<AsyncApiComponent schema={schema} />);
 
     await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).toBeDefined(),
+      expect(result.container.querySelector('#introduction')).not.toBeNull(),
     );
   });
   test('should work with complex v2', async () => {
@@ -155,7 +155,7 @@ describe('AsyncAPI component', () => {
     const result = render(<AsyncApiComponent schema={schema} />);
 
     await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).toBeDefined(),
+      expect(result.container.querySelector('#introduction')).not.toBeNull(),
     );
   });
 
@@ -214,7 +214,7 @@ describe('AsyncAPI component', () => {
     );
 
     await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).toBeDefined(),
+      expect(result.container.querySelector('#introduction')).not.toBeNull(),
     );
   });
 
@@ -263,8 +263,10 @@ describe('AsyncAPI component', () => {
     );
 
     await waitFor(() => {
-      expect(result.container.querySelector('#introduction')).toBeDefined();
-      expect(result.container.querySelector('#custom-extension')).toBeDefined();
+      expect(result.container.querySelector('#introduction')).not.toBeNull();
+      expect(
+        result.container.querySelector('#custom-extension'),
+      ).not.toBeNull();
     });
   });
 
@@ -308,7 +310,7 @@ describe('AsyncAPI component', () => {
     );
 
     await waitFor(() => {
-      expect(result.container.querySelector('#introduction')).toBeDefined();
+      expect(result.container.querySelector('#introduction')).not.toBeNull();
       const pluginComponent = result.getByTestId('plugin-component');
       expect(pluginComponent).toBeDefined();
       expect(pluginComponent.textContent).toContain('Test Plugin Rendered');
