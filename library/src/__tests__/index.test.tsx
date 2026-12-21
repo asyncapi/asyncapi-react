@@ -5,7 +5,7 @@
 /* eslint-disable sonarjs/no-duplicate-string */
 
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { configure, render, waitFor } from '@testing-library/react';
 import AsyncApiComponent, { ExtensionComponentProps } from '..';
 import adoaKafka from './docs/v3/adeo-kafka-request-reply.json';
 import krakenMessageFilter from './docs/v3/kraken-websocket-request-reply-message-filter-in-reply.json';
@@ -24,6 +24,7 @@ jest.mock('use-resize-observer', () => ({
   })),
 }));
 jest.setTimeout(10000);
+configure({ asyncUtilTimeout: 5000 });
 
 describe('AsyncAPI component', () => {
   describe('should work with v3', () => {
