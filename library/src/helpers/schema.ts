@@ -65,6 +65,27 @@ export class SchemaHelpers {
   static extRawValue = 'x-schema-private-raw-value';
   static extParameterLocation = 'x-schema-private-parameter-location';
 
+  /** Includes type comments separated from field comments by the Protobuf parser. */
+  static getDescription(schema: SchemaInterface): string | undefined {
+    const description = schema.description();
+    const typeDescription: unknown = schema
+      .extensions()
+      .get('x-type-description')
+      ?.value();
+
+    if (
+      typeof typeDescription !== 'string' ||
+      !typeDescription.trim() ||
+      typeDescription === description
+    ) {
+      return description;
+    }
+
+    return description
+      ? `${description}\n\n${typeDescription}`
+      : typeDescription;
+  }
+
   static toSchemaType(schema: SchemaInterface): string {
     if (!schema || typeof schema.json !== 'function') {
       return SchemaCustomTypes.UNKNOWN;
