@@ -171,7 +171,7 @@ The library exports named constants for plugin lifecycle events:
 | Constant | Event name | Description |
 |----------|------------|-------------|
 | `PLUGIN_EVENT_READY` | `plugin:ready` | Emitted after a plugin registers successfully |
-| `PLUGIN_EVENT_ERROR` | `plugin:error` | Emitted when `install()` or `uninstall()` throws or rejects |
+| `PLUGIN_EVENT_ERROR` | `plugin:error` | Emitted when `install()` or `uninstall()` throws or rejects, or a plugin component throws while rendering |
 | `PLUGIN_EVENT_SPEC_LOADED` | `specLoaded` | Emitted when the spec loads or updates (plugin API only) |
 
 `PLUGIN_EVENT_READY` and `PLUGIN_EVENT_ERROR` are forwarded to the `onPluginEvent` prop on `<AsyncApi>`. `PLUGIN_EVENT_SPEC_LOADED` is used internally by `api.onSpecLoaded()` and is not forwarded to `onPluginEvent`.
@@ -195,15 +195,19 @@ interface PluginErrorPayload {
   pluginName: string;
   message: string;
   timestamp: string;
+  phase?: 'render';
+  slot?: PluginSlot;
 }
 ```
 
-If `install()` throws or rejects, the failing plugin is not stored and other plugins continue to register normally. 
+If `install()` throws or rejects, the failing plugin is not stored and other plugins continue to register normally.
+
+If a plugin component fails to render, it displays "Plugin failed to render." in its place while the documentation and other plugins continue working.
 
 > **Important:**  
 > If an event listener throws during dispatch, including `onPluginEvent`, the error is logged to the console and dispatch continues for the remaining listeners.
 >
-> These runtime listener failures are **not emitted as `plugin:error`**. That event is reserved for `install()` failures to avoid infinite recursion if an error handler itself throws.
+> These runtime listener failures are **not emitted as `plugin:error`**. That event is reserved for install, uninstall, and render failures to avoid infinite recursion if an error handler itself throws.
 
 ## AsyncApi Props
 
