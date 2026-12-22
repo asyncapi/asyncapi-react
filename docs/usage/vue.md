@@ -4,7 +4,7 @@ If you wanna use the React AsyncAPI component in your Vue project, you may want 
 
 ## Prerequisites
 
-First read the [Readme](../../Readme.md) document and install the React AsyncAPI component by:
+First read the [Readme](../../README.md) document and install the React AsyncAPI component by:
 
 ```sh
 npm install --save @asyncapi/react-component
@@ -34,11 +34,16 @@ To use component in Vue, follow these steps:
     },
     mounted() {
       const container = this.$refs.asyncapi;
-      AsyncApiStandalone.render({ schema, config }, container);
+      this.asyncApiRoot = AsyncApiStandalone.render({ schema, config }, container);
+    },
+    beforeUnmount() {
+      this.asyncApiRoot?.unmount();
     }
   }
   </script>
   ```
+
+   For Vue 2, use `beforeDestroy` instead of `beforeUnmount`.
 
 2. Copy styles `@asyncapi/react-component/styles/default.min.css` to `assets/asyncapi.min.css` and import in component as:
 
