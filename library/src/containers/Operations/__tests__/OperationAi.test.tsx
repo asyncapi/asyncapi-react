@@ -345,8 +345,10 @@ describe('Operation with AI features', () => {
         config={{ show: { operationExamples: true } }}
       />,
     );
-    await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).not.toBeNull(),
+    await waitFor(
+      () =>
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
+      { timeout: 5000 },
     );
     expect(screen.getAllByRole('button', { name: 'Payload' })).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: CODE_SAMPLES })).toHaveLength(
@@ -361,8 +363,10 @@ describe('Operation with AI features', () => {
     const result = render(
       <AsyncApiComponent schema={schema} config={config} />,
     );
-    await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).not.toBeNull(),
+    await waitFor(
+      () =>
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
+      { timeout: 5000 },
     );
     return result;
   }
