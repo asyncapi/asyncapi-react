@@ -9,7 +9,7 @@ If you wanna use the React AsyncAPI component in your Angular project, you have 
 
 ### Prerequisites
 
-First read the [Readme](../../Readme.md) document and install the React AsyncAPI component by:
+First read the [Readme](../../README.md) document and install the React AsyncAPI component by:
 
 ```sh
 npm install --save @asyncapi/react-component
@@ -33,17 +33,19 @@ To use component in Angular, follow these steps:
     styleUrls: ['./asyncapi.component.scss']
   })
   export class AsyncApiComponent implements OnDestroy, AfterViewInit {
+    private root?: ReturnType<typeof AsyncApiStandalone.render>;
+
     constructor(private element: ElementRef) {}
 
     ngAfterViewInit() {
       const schema = `...`; // AsyncAPI specification, fetched or pasted.
       const config = {}; // Configuration for component. This same as for normal React component
       const container = this.element.nativeElement.querySelector('#asyncapi-doc');
-      AsyncApiStandalone.render({ schema, config }, container);
+      this.root = AsyncApiStandalone.render({ schema, config }, container);
     }
 
     ngOnDestroy(): void {
-      this.element.nativeElement.querySelector('#asyncapi-doc').remove();
+      this.root?.unmount();
     }
   }
   ```

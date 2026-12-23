@@ -26,6 +26,7 @@ export function createRender<
     const root = createRoot(container);
 
     root.render(React.createElement(component, props));
+    return root;
   };
 }
 
@@ -44,6 +45,6 @@ export function createHydrate<
       return;
     }
 
-    hydrateRoot(container, React.createElement(component, props));
+    return hydrateRoot(container, React.createElement(component, props));
   };
 }
