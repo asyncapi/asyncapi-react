@@ -37,6 +37,7 @@ class AsyncApiComponent extends Component<AsyncApiProps, AsyncAPIState> {
   /** Stable handler refs so `off()` removes the same listeners registered by `on()`. */
   private readonly pluginEventHandlers = new Map<string, EventListener>();
   private hasMounted = false;
+  private unsubscribePluginChanges?: () => void;
   /** `destroy()` is terminal, so a remount has to build a new manager rather than reuse it. */
   private pluginManagerDestroyed = false;
   /** Teardown from earlier manager generations that must finish before activating a replacement. */
@@ -86,6 +87,12 @@ class AsyncApiComponent extends Component<AsyncApiProps, AsyncAPIState> {
     const activatePluginManager = () => {
       if (!this.hasMounted || mountGeneration !== this.mountGeneration) return;
 
+      this.unsubscribePluginChanges = pm.subscribeToChanges(() => {
+        if (this.hasMounted && mountGeneration === this.mountGeneration) {
+          this.setState({});
+        }
+      });
+
       this.props.onPluginManagerReady?.(pm);
       // setState above may not have applied yet, so pass the manager these need explicitly.
       this.setupEventListeners(pm);
@@ -123,6 +130,8 @@ class AsyncApiComponent extends Component<AsyncApiProps, AsyncAPIState> {
   componentWillUnmount() {
     this.hasMounted = false;
     this.mountGeneration += 1;
+    this.unsubscribePluginChanges?.();
+    this.unsubscribePluginChanges = undefined;
     this.cleanupEventListeners();
     // Let plugins release what they hold (open connections, timers) instead of orphaning it.
     // Flag it first: destroy() is terminal, so a remount must start from a new manager.
@@ -224,11 +233,6 @@ class AsyncApiComponent extends Component<AsyncApiProps, AsyncAPIState> {
         await pm?.unregister(plugin.name);
       }
     }
-
-    // register() mutates PluginManager in place; re-render so slot components pick up new entries.
-    if (this.hasMounted) {
-      this.setState({});
-    }
   }
 
   private async updatePlugins(
@@ -278,11 +282,6 @@ class AsyncApiComponent extends Component<AsyncApiProps, AsyncAPIState> {
       } else if (registered) {
         await pm?.unregister(name);
       }
-    }
-
-    // Same as registerPlugins: pm was mutated in place, not via setState.
-    if (this.hasMounted) {
-      this.setState({});
     }
   }
 
