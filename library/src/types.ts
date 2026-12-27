@@ -156,6 +156,10 @@ export interface PluginErrorPayload {
   pluginName: string;
   message: string;
   timestamp: string;
+  /** Identifies a render failure; omitted for install and uninstall failures. */
+  phase?: 'render';
+  /** Slot in which the render failure occurred, if applicable. */
+  slot?: PluginSlot;
 }
 
 export type PluginInstance =

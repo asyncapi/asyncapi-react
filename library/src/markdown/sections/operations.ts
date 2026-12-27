@@ -36,7 +36,7 @@ const DIRECTION_TEXT: Record<PayloadType, string> = {
 };
 
 export function isAsyncAPIv2(asyncapi: AsyncAPIDocumentInterface): boolean {
-  return asyncapi.version().startsWith('2.');
+  return CommonHelpers.isAsyncAPIv2(asyncapi);
 }
 
 /**

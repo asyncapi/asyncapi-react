@@ -250,12 +250,9 @@ const OperationsList: React.FunctionComponent = () => {
       });
       const type = CommonHelpers.getOperationType(operation);
 
-      const specV = asyncapi.version();
-      const version = specV.localeCompare('2.6.0', undefined, {
-        numeric: true,
-      });
+      const isAsyncAPIv2 = CommonHelpers.isAsyncAPIv2(asyncapi);
       let label = '';
-      if (version === 0 || sidebarConfig?.useChannelAddressAsIdentifier) {
+      if (isAsyncAPIv2 || sidebarConfig?.useChannelAddressAsIdentifier) {
         // old version uses different labels for the operations
         const operationChannels = operationChannel.all();
         const channelAddress = operationChannels[0]?.address() ?? '';
@@ -337,9 +334,8 @@ const OperationItem: React.FunctionComponent<OperationItemProps> = ({
 }) => {
   const config = useConfig();
   const { setShowSidebar } = useContext(SidebarContext);
-  const specV = useSpec().version();
-  const version = specV.localeCompare('2.6.0', undefined, { numeric: true });
-  const isAsyncAPIv2 = version === 0;
+  const asyncapi = useSpec();
+  const isAsyncAPIv2 = CommonHelpers.isAsyncAPIv2(asyncapi);
   const { typeLabel, backgroundColor } =
     CommonHelpers.getOperationDesignInformation({
       type,

@@ -390,8 +390,23 @@ class PluginManager implements MessageBus {
   getComponentsForSlot<S extends PluginSlot>(
     slot: S,
   ): React.ComponentType<ComponentSlotProps<S>>[] {
+    return this.getComponentRegistrationsForSlot(slot).map(
+      ({ component }) => component,
+    );
+  }
+
+  /** Returns slot components together with their registered plugin names. */
+  getComponentRegistrationsForSlot<S extends PluginSlot>(
+    slot: S,
+  ): {
+    component: React.ComponentType<ComponentSlotProps<S>>;
+    pluginName: string;
+  }[] {
     return (this.slotComponents.get(slot) ?? []).map(
-      (c) => c.component as React.ComponentType<ComponentSlotProps<S>>,
+      ({ component, pluginName }) => ({
+        component: component as React.ComponentType<ComponentSlotProps<S>>,
+        pluginName,
+      }),
     );
   }
 
