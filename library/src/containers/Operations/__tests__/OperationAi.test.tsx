@@ -317,6 +317,50 @@ describe('OperationExamples', () => {
     expect(tabNames()).toEqual([AGENT_PROMPT]);
     expect(panelText()).toContain('turnOn');
   });
+
+  test('keeps the panel open when rerendered with the same expand.operationExamples value', () => {
+    const ariaExpanded = 'aria-expanded';
+    const config: ConfigInterface = { expand: { operationExamples: false } };
+    const { rerender } = show(kafka, TURN_ON, config);
+    const button = screen.getByRole('button', { name: CODE_SAMPLES });
+    fireEvent.click(button);
+    expect(screen.getByRole('tablist')).toBeDefined();
+    expect(button.getAttribute(ariaExpanded)).toBe('true');
+
+    rerender(
+      <ConfigContext.Provider value={{ expand: { operationExamples: false } }}>
+        <SpecificationContext.Provider value={kafka}>
+          <OperationExamples operation={operationById(kafka, TURN_ON)} />
+        </SpecificationContext.Provider>
+      </ConfigContext.Provider>,
+    );
+    expect(screen.getByRole('tablist')).toBeDefined();
+    expect(button.getAttribute(ariaExpanded)).toBe('true');
+  });
+
+  test('updates expanded state when expand.operationExamples changes false -> true -> false', () => {
+    const ariaExpanded = 'aria-expanded';
+    const renderWithExpand = (operationExamples: boolean) => (
+      <ConfigContext.Provider value={{ expand: { operationExamples } }}>
+        <SpecificationContext.Provider value={kafka}>
+          <OperationExamples operation={operationById(kafka, TURN_ON)} />
+        </SpecificationContext.Provider>
+      </ConfigContext.Provider>
+    );
+
+    const { rerender } = render(renderWithExpand(false));
+    const button = screen.getByRole('button', { name: CODE_SAMPLES });
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(button.getAttribute(ariaExpanded)).toBe('false');
+
+    rerender(renderWithExpand(true));
+    expect(screen.getByRole('tablist')).toBeDefined();
+    expect(button.getAttribute(ariaExpanded)).toBe('true');
+
+    rerender(renderWithExpand(false));
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(button.getAttribute(ariaExpanded)).toBe('false');
+  });
 });
 
 describe('Operation with AI features', () => {
