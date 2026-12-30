@@ -33,14 +33,17 @@ export const OperationExamples: React.FunctionComponent<Props> = ({
   operation,
 }) => {
   const config = useConfig();
-  const [expanded, setExpanded] = useState(
-    config.expand?.operationExamples ?? false,
-  );
+  const initialExpand = config.expand?.operationExamples ?? false;
+  const [expanded, setExpanded] = useState(initialExpand);
+  const prevExpandRef = useRef(initialExpand);
   const panelId = useId();
 
   useEffect(() => {
-    setExpanded(config.expand?.operationExamples ?? false);
-  }, [config.expand?.operationExamples]);
+    if (prevExpandRef.current !== initialExpand) {
+      prevExpandRef.current = initialExpand;
+      setExpanded(initialExpand);
+    }
+  }, [initialExpand]);
 
   return (
     <div className="mt-4">

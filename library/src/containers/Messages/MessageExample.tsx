@@ -12,7 +12,7 @@ import { useConfig } from '../../contexts';
 import { OperationExamples } from '../Operations/OperationExamples';
 
 interface Props {
-  message: MessageInterface;
+  message?: MessageInterface;
   /** Adds a "Code" row with code samples that implement this operation. */
   operation?: OperationInterface;
 }
@@ -21,24 +21,24 @@ export const MessageExample: React.FunctionComponent<Props> = ({
   message,
   operation,
 }) => {
-  if (!message) {
+  if (!message && !operation) {
     return null;
   }
 
-  const payload = message.payload();
-  const headers = message.headers();
+  const payload = message?.payload();
+  const headers = message?.headers();
 
   return (
     <div className="bg-gray-800 px-8 py-4 mt-4 -mx-8 2xl:mx-0 2xl:px-4 2xl:rounded examples">
       <h4 className="text-white text-lg">Examples</h4>
-      {payload && (
+      {message && payload && (
         <Example
           type="Payload"
           schema={payload}
           examples={MessageHelpers.getPayloadExamples(message)}
         />
       )}
-      {headers && (
+      {message && headers && (
         <Example
           type="Headers"
           schema={headers}

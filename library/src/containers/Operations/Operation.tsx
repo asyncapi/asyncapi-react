@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChannelInterface, OperationInterface } from '@asyncapi/parser';
 import { Message } from '../Messages/Message';
+import { MessageExample } from '../Messages/MessageExample';
 import { Security } from '../Servers/Security';
 import {
   Markdown,
@@ -51,93 +52,103 @@ export const Operation: React.FunctionComponent<Props> = (props) => {
     channel.parameters() !== undefined
       ? SchemaHelpers.parametersToSchema(channel.parameters())
       : undefined;
-  // Code samples belong to the operation, so they go in the first
-  // message's examples.
+  // Code samples belong to the operation: they go in the first message's
+  // examples, or in the operation's own Examples panel when it has none.
   const codeFor = config.show?.operationExamples ? operation : undefined;
+  const messages = operation.messages().all();
+  const operationDetails = (
+    <>
+      <OperationInfo {...props} />
+
+      <ServersList
+        servers={servers || []}
+        config={config}
+        relativePathname={relativePathname}
+      />
+
+      {parameters && (
+        <div
+          className="mt-2"
+          id={CommonHelpers.getIdentifier(
+            `operation-${type}-${channelName}-parameters`,
+            config,
+          )}
+        >
+          <Schema schemaName="Parameters" schema={parameters} expanded />
+        </div>
+      )}
+
+      {security && (
+        <div
+          className="mt-2"
+          id={CommonHelpers.getIdentifier(
+            `operation-${type}-${channelName}-security`,
+            config,
+          )}
+        >
+          <Security
+            security={security}
+            header="Additional security requirements"
+          />
+        </div>
+      )}
+
+      {channel.bindings() && (
+        <div className="mt-2">
+          <Bindings
+            name="Channel specific information"
+            bindings={channel.bindings()}
+          />
+        </div>
+      )}
+
+      <Extensions name="Channel Extensions" item={channel} />
+
+      {operation.bindings() && (
+        <div className="mt-2">
+          <Bindings
+            name="Operation specific information"
+            bindings={operation.bindings()}
+          />
+        </div>
+      )}
+
+      <Extensions name="Operation Extensions" item={operation} />
+
+      {operation.tags() && (
+        <div className="mt-2">
+          <Tags tags={operation.tags()} />
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div>
-      <div className="panel-item--center px-8">
-        <OperationInfo {...props} />
-
-        <ServersList
-          servers={servers || []}
-          config={config}
-          relativePathname={relativePathname}
-        />
-
-        {parameters && (
-          <div
-            className="mt-2"
-            id={CommonHelpers.getIdentifier(
-              `operation-${type}-${channelName}-parameters`,
-              config,
-            )}
-          >
-            <Schema schemaName="Parameters" schema={parameters} expanded />
-          </div>
-        )}
-
-        {security && (
-          <div
-            className="mt-2"
-            id={CommonHelpers.getIdentifier(
-              `operation-${type}-${channelName}-security`,
-              config,
-            )}
-          >
-            <Security
-              security={security}
-              header="Additional security requirements"
-            />
-          </div>
-        )}
-
-        {channel.bindings() && (
-          <div className="mt-2">
-            <Bindings
-              name="Channel specific information"
-              bindings={channel.bindings()}
-            />
-          </div>
-        )}
-
-        <Extensions name="Channel Extensions" item={channel} />
-
-        {operation.bindings() && (
-          <div className="mt-2">
-            <Bindings
-              name="Operation specific information"
-              bindings={operation.bindings()}
-            />
-          </div>
-        )}
-
-        <Extensions name="Operation Extensions" item={operation} />
-
-        {operation.tags() && (
-          <div className="mt-2">
-            <Tags tags={operation.tags()} />
+      <div className="panel-item">
+        <div className="panel-item--center px-8">{operationDetails}</div>
+        {messages.length === 0 && codeFor && (
+          <div className="panel-item--right px-8">
+            <MessageExample operation={codeFor} />
           </div>
         )}
       </div>
 
-      <div
-        className="w-full mt-4"
-        id={CommonHelpers.getIdentifier(
-          `operation-${type}-${channelName}-message`,
-          config,
-        )}
-      >
-        {operation.messages().length > 1 ? (
-          <div className="mt-2">
-            <p className="px-8">
-              Accepts <strong>one of</strong> the following messages:
-            </p>
-            <ul>
-              {operation
-                .messages()
-                .all()
-                .map((msg, idx) => (
+      {messages.length > 0 && (
+        <div
+          className="w-full mt-4"
+          id={CommonHelpers.getIdentifier(
+            `operation-${type}-${channelName}-message`,
+            config,
+          )}
+        >
+          {messages.length > 1 ? (
+            <div className="mt-2">
+              <p className="px-8">
+                Accepts <strong>one of</strong> the following messages:
+              </p>
+              <ul>
+                {messages.map((msg, idx) => (
                   <li className="mt-4" key={msg.id()}>
                     <Message
                       message={msg}
@@ -147,21 +158,22 @@ export const Operation: React.FunctionComponent<Props> = (props) => {
                     />
                   </li>
                 ))}
-            </ul>
-          </div>
-        ) : (
-          <div className="mt-2">
-            <p className="px-8">Accepts the following message:</p>
-            <div className="mt-2">
-              <Message
-                message={operation.messages().all()[0]}
-                showExamples
-                operation={codeFor}
-              />
+              </ul>
             </div>
-          </div>
-        )}
-      </div>
+          ) : (
+            <div className="mt-2">
+              <p className="px-8">Accepts the following message:</p>
+              <div className="mt-2">
+                <Message
+                  message={messages[0]}
+                  showExamples
+                  operation={codeFor}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <OperationReplyInfo {...props} />
     </div>

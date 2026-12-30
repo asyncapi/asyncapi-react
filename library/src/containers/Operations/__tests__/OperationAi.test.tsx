@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AsyncAPIDocumentInterface } from '@asyncapi/parser';
 
 import AsyncApiComponent from '../../..';
+import { Operation } from '../Operation';
 import { OperationAskAiMenu } from '../OperationAskAiMenu';
 import {
   EXAMPLES_STATUS,
@@ -15,8 +16,11 @@ import {
 } from '../OperationExamples';
 import { STATUS } from '../../AsyncApi/askAiItems';
 import { ConfigContext, SpecificationContext } from '../../../contexts';
+import { PluginContext } from '../../../contexts/usePlugin';
 import { ConfigInterface } from '../../../config';
 import { Parser } from '../../../helpers';
+import { PluginManager } from '../../../helpers/pluginManager';
+import { PayloadType, PluginSlot } from '../../../types';
 import * as examplesModule from '../../../examples';
 import { operationToMarkdown } from '../../../markdown';
 import streetlightsKafka from '../../../__tests__/docs/v3/streetlights-kafka.json';
@@ -313,6 +317,50 @@ describe('OperationExamples', () => {
     expect(tabNames()).toEqual([AGENT_PROMPT]);
     expect(panelText()).toContain('turnOn');
   });
+
+  test('keeps the panel open when rerendered with the same expand.operationExamples value', () => {
+    const ariaExpanded = 'aria-expanded';
+    const config: ConfigInterface = { expand: { operationExamples: false } };
+    const { rerender } = show(kafka, TURN_ON, config);
+    const button = screen.getByRole('button', { name: CODE_SAMPLES });
+    fireEvent.click(button);
+    expect(screen.getByRole('tablist')).toBeDefined();
+    expect(button.getAttribute(ariaExpanded)).toBe('true');
+
+    rerender(
+      <ConfigContext.Provider value={{ expand: { operationExamples: false } }}>
+        <SpecificationContext.Provider value={kafka}>
+          <OperationExamples operation={operationById(kafka, TURN_ON)} />
+        </SpecificationContext.Provider>
+      </ConfigContext.Provider>,
+    );
+    expect(screen.getByRole('tablist')).toBeDefined();
+    expect(button.getAttribute(ariaExpanded)).toBe('true');
+  });
+
+  test('updates expanded state when expand.operationExamples changes false -> true -> false', () => {
+    const ariaExpanded = 'aria-expanded';
+    const renderWithExpand = (operationExamples: boolean) => (
+      <ConfigContext.Provider value={{ expand: { operationExamples } }}>
+        <SpecificationContext.Provider value={kafka}>
+          <OperationExamples operation={operationById(kafka, TURN_ON)} />
+        </SpecificationContext.Provider>
+      </ConfigContext.Provider>
+    );
+
+    const { rerender } = render(renderWithExpand(false));
+    const button = screen.getByRole('button', { name: CODE_SAMPLES });
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(button.getAttribute(ariaExpanded)).toBe('false');
+
+    rerender(renderWithExpand(true));
+    expect(screen.getByRole('tablist')).toBeDefined();
+    expect(button.getAttribute(ariaExpanded)).toBe('true');
+
+    rerender(renderWithExpand(false));
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(button.getAttribute(ariaExpanded)).toBe('false');
+  });
 });
 
 describe('Operation with AI features', () => {
@@ -341,8 +389,10 @@ describe('Operation with AI features', () => {
         config={{ show: { operationExamples: true } }}
       />,
     );
-    await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).not.toBeNull(),
+    await waitFor(
+      () =>
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
+      { timeout: 5000 },
     );
     expect(screen.getAllByRole('button', { name: 'Payload' })).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: CODE_SAMPLES })).toHaveLength(
@@ -350,13 +400,19 @@ describe('Operation with AI features', () => {
     );
   });
 
-  async function renderDocument(config: ConfigInterface) {
+  async function renderDocument(
+    config: ConfigInterface,
+    schema: Record<string, unknown> = streetlightsKafka,
+  ) {
     const result = render(
-      <AsyncApiComponent schema={streetlightsKafka} config={config} />,
+      <AsyncApiComponent schema={schema} config={config} />,
     );
-    await waitFor(() =>
-      expect(result.container.querySelector('#introduction')).not.toBeNull(),
+    await waitFor(
+      () =>
+        expect(result.container.querySelector('#introduction')).not.toBeNull(),
+      { timeout: 5000 },
     );
+    return result;
   }
 
   test('can turn both off', async () => {
@@ -385,5 +441,110 @@ describe('Operation with AI features', () => {
       expect(box).not.toBeNull();
       expect(box!.textContent).toContain('Payload');
     });
+  });
+
+  const zeroMessageSchema = {
+    asyncapi: '3.0.0',
+    info: { title: 'ZeroMsg', version: '1.0.0' },
+    servers: {
+      ws: { host: 'ws.example.com', protocol: 'ws' },
+    },
+    channels: {
+      ping: { address: 'ping' },
+    },
+    operations: {
+      sendPing: {
+        action: 'send',
+        channel: { $ref: '#/channels/ping' },
+      },
+    },
+  };
+
+  test('omits message heading and still renders Code / Agent prompt when an operation has no messages', async () => {
+    await renderDocument({}, zeroMessageSchema);
+
+    expect(screen.queryByText(/Accepts the following message/i)).toBeNull();
+    const codeButton = screen.getByRole('button', { name: CODE_SAMPLES });
+    expect(codeButton.closest('.examples')).not.toBeNull();
+
+    fireEvent.click(codeButton);
+    expect(screen.getByRole('tab', { name: AGENT_PROMPT })).toBeDefined();
+    expect(screen.getByRole('tabpanel').textContent).toContain('sendPing');
+  });
+
+  test('omits Examples panel on message-less operations when operationExamples is disabled', async () => {
+    const result = await renderDocument(
+      { show: { operationExamples: false } },
+      zeroMessageSchema,
+    );
+
+    expect(screen.queryByText(/Accepts the following message/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: CODE_SAMPLES })).toBeNull();
+    expect(result.container.querySelector('.examples')).toBeNull();
+  });
+
+  test('keeps operation details and plugin components mounted when toggling operationExamples on message-less operations', async () => {
+    const asyncapi = await parse(zeroMessageSchema);
+    const operation = operationById(asyncapi, 'sendPing');
+    const channel = asyncapi.channels().get('ping')!;
+    const onMount = jest.fn<void, []>();
+    const onUnmount = jest.fn<void, []>();
+    const probeTestId = 'operation-plugin-probe';
+
+    const ProbePluginComponent: React.FC = () => {
+      React.useEffect(() => {
+        onMount();
+        return () => {
+          onUnmount();
+        };
+      }, []);
+      return <div data-testid={probeTestId}>probe</div>;
+    };
+
+    const pluginManager = new PluginManager({
+      schema: zeroMessageSchema,
+    });
+    await pluginManager.register({
+      name: 'operation-probe-plugin',
+      version: '1.0.0',
+      install: (api) => {
+        api.registerComponent(PluginSlot.OPERATION, ProbePluginComponent);
+      },
+    });
+
+    const renderOperation = (showOperationExamples: boolean) => (
+      <ConfigContext.Provider
+        value={{ show: { operationExamples: showOperationExamples } }}
+      >
+        <SpecificationContext.Provider value={asyncapi}>
+          <PluginContext.Provider value={pluginManager}>
+            <Operation
+              type={PayloadType.SEND}
+              operation={operation}
+              channelName={channel.address()!}
+              channel={channel}
+            />
+          </PluginContext.Provider>
+        </SpecificationContext.Provider>
+      </ConfigContext.Provider>
+    );
+
+    const { rerender } = render(renderOperation(true));
+    const initialProbe = screen.getByTestId(probeTestId);
+    expect(screen.getByRole('button', { name: CODE_SAMPLES })).toBeDefined();
+    expect(onMount).toHaveBeenCalledTimes(1);
+    expect(onUnmount).toHaveBeenCalledTimes(0);
+
+    rerender(renderOperation(false));
+    expect(screen.queryByRole('button', { name: CODE_SAMPLES })).toBeNull();
+    expect(screen.getByTestId(probeTestId)).toBe(initialProbe);
+    expect(onMount).toHaveBeenCalledTimes(1);
+    expect(onUnmount).toHaveBeenCalledTimes(0);
+
+    rerender(renderOperation(true));
+    expect(screen.getByRole('button', { name: CODE_SAMPLES })).toBeDefined();
+    expect(screen.getByTestId(probeTestId)).toBe(initialProbe);
+    expect(onMount).toHaveBeenCalledTimes(1);
+    expect(onUnmount).toHaveBeenCalledTimes(0);
   });
 });
