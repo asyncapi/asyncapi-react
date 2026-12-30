@@ -253,7 +253,7 @@ export function schemaToRows(
           ? `${SchemaHelpers.toSchemaType(child.schema)}${CIRCULAR_SUFFIX}`
           : SchemaHelpers.toSchemaType(child.schema),
         required: child.required,
-        description: child.schema.description(),
+        description: SchemaHelpers.getDescription(child.schema),
         constraints: [
           ...schemaConstraints(child.schema),
           ...allOfConstraints(child.schema),
@@ -311,7 +311,7 @@ export function schemaToMarkdown(
   const rows = schemaToRows(schema, options);
   return blocks(
     `**Type:** ${inlineCode(schemaType(schema))}`,
-    nestMarkdown(schema.description(), 6),
+    nestMarkdown(SchemaHelpers.getDescription(schema), 6),
     rootConstraints.length > 0 &&
       `**Constraints:** ${rootConstraints.join('; ')}`,
     rows.length > 0 && rowsToTable(rows),

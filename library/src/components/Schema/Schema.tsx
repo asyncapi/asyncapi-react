@@ -87,6 +87,7 @@ export const Schema: React.FunctionComponent<Props> = ({
 
   const dependentSchemas = SchemaHelpers.getDependentSchemas(schema);
 
+  const description = SchemaHelpers.getDescription(schema);
   const externalDocs = schema.externalDocs();
 
   const parameterLocationExt = schema
@@ -180,9 +181,9 @@ export const Schema: React.FunctionComponent<Props> = ({
             </div>
 
             {/* Description */}
-            {schema.description() && (
+            {description && (
               <div className="mt-2 text-sm text-gray-600">
-                <Markdown>{schema.description()}</Markdown>
+                <Markdown>{description}</Markdown>
               </div>
             )}
             {schema.examples() && (
