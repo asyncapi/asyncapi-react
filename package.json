@@ -23,7 +23,7 @@
   "scripts": {
     "clean": "lerna clean",
     "start": "lerna exec --parallel -- npm run start",
-    "test": "cd library && npm test",
+    "test": "npm run test:unit --workspace playground && npm test --workspace library",
     "build": "npm run build:library && npm run build:webcomponent && npm run build:playground",
     "build:library": "cd library && npm run prepare",
     "build:webcomponent": "cd web-component && npm run bundle",
