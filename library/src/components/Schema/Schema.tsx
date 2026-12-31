@@ -92,7 +92,7 @@ export const Schema: React.FunctionComponent<Props> = ({
   const parameterLocationExt = schema
     .extensions()
     .get(SchemaHelpers.extParameterLocation);
-  const parameterLocation = parameterLocationExt?.value() === true;
+  const parameterLocation: unknown = parameterLocationExt?.value();
 
   const schemaType = SchemaHelpers.toSchemaType(schema);
 
@@ -198,7 +198,7 @@ export const Schema: React.FunctionComponent<Props> = ({
                 ))}
               </ul>
             )}
-            {parameterLocation && (
+            {typeof parameterLocation === 'string' && parameterLocation && (
               <div className="text-xs">
                 Parameter location:{' '}
                 <span className="border text-orange-600 rounded mr-2 p-1 text-xs">

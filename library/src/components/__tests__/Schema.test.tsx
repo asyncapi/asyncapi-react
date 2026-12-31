@@ -175,6 +175,33 @@ describe('Schema component', () => {
     });
   });
 
+  test('renders the runtime location of a channel parameter', () => {
+    const location = '$message.payload#/user/id';
+    const schemaModel = new SchemaModel({
+      type: 'string',
+      'x-schema-private-parameter-location': location,
+    });
+
+    render(<Schema schema={schemaModel} />);
+
+    expect(screen.getByText('Parameter location:')).not.toBeNull();
+    expect(screen.getByText(location)).not.toBeNull();
+  });
+
+  test.each([undefined, '', true])(
+    'does not render an absent or invalid parameter location (%p)',
+    (location) => {
+      const schemaModel = new SchemaModel({
+        type: 'string',
+        'x-schema-private-parameter-location': location,
+      });
+
+      render(<Schema schema={schemaModel} />);
+
+      expect(screen.queryByText('Parameter location:')).toBeNull();
+    },
+  );
+
   test('should render type badge with title for non-object schema', () => {
     const schema = {
       type: 'string',
