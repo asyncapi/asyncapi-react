@@ -50,10 +50,12 @@ describe('Schema component', () => {
     render(
       <Schema
         schema={new SchemaModel({ type: 'string' })}
+        required
         dependentRequired={[]}
       />,
     );
 
+    expect(screen.getByText('required', { exact: true })).not.toBeNull();
     expect(screen.queryByText('required when defined:')).toBeNull();
   });
 
