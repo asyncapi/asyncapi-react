@@ -58,6 +58,63 @@ describe('schemaToRows', () => {
     ]);
   });
 
+  test('describes the contains subschema separately from items', () => {
+    const rows = schemaToRows(
+      schema({
+        type: 'array',
+        items: { type: 'string' },
+        contains: { const: 'admin' },
+      }),
+    );
+
+    expect(rows.map((row) => row.path)).toEqual(['[]', '[contains]']);
+    expect(rows[1].constraints).toEqual([
+      'at least one array item must match this schema',
+      'const: `"admin"`',
+    ]);
+  });
+
+  test('walks nested contains schemas and respects the depth limit', () => {
+    const model = schema({
+      type: 'object',
+      properties: {
+        users: {
+          type: 'array',
+          contains: {
+            type: 'object',
+            required: ['id'],
+            properties: { id: { type: 'string' } },
+          },
+        },
+      },
+    });
+
+    const rows = schemaToRows(model);
+    expect(rows.map((row) => row.path)).toEqual([
+      'users',
+      'users[contains]',
+      'users[contains].id',
+    ]);
+    expect(rows[2].required).toBe(true);
+
+    const limited = schemaToRows(model, { depth: 2 });
+    expect(limited.map((row) => row.path)).toEqual([
+      'users',
+      'users[contains]',
+    ]);
+    expect(limited[1].constraints).toContain('nested fields omitted');
+  });
+
+  test('stops at a circular contains subschema', () => {
+    const json: Record<string, unknown> = { type: 'array' };
+    json.contains = json;
+
+    const rows = schemaToRows(schema(json as never));
+
+    expect(rows.map((row) => row.path)).toEqual(['[contains]']);
+    expect(rows[0].type).toContain('[CIRCULAR]');
+  });
+
   test('merges allOf members and numbers oneOf variants', () => {
     const rows = schemaToRows(
       schema({
@@ -298,6 +355,31 @@ describe('schemaToMarkdown', () => {
       '**Type:** `string`\n\n**Constraints:** <= 5 characters',
     );
   });
+
+  test('includes the matching item requirement in Markdown', () => {
+    const markdown = schemaToMarkdown(
+      schema({ type: 'array', contains: { type: 'string' } }),
+    );
+
+    expect(markdown).toContain('`[contains]`');
+    expect(markdown).toContain(
+      'at least one array item must match this schema',
+    );
+  });
+
+  test.each([
+    [true, 'contains: at least one array item is required'],
+    [false, 'contains: no array can satisfy this constraint'],
+  ] as const)(
+    'documents a boolean contains schema (%p)',
+    (contains, expected) => {
+      const markdown = schemaToMarkdown(
+        schema({ type: 'array', contains } as never),
+      );
+
+      expect(markdown).toContain(expected);
+    },
+  );
 
   test('returns an empty string without a schema', () => {
     expect(schemaToMarkdown(undefined)).toBe('');
