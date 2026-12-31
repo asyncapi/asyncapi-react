@@ -341,6 +341,26 @@ describe('SchemaHelpers', () => {
       expect(result).toEqual(['<= 2 unique items']);
     });
 
+    test('should document uniqueness without array length bounds', () => {
+      const schema = new Schema({ type: 'array', uniqueItems: true });
+      expect(SchemaHelpers.humanizeConstraints(schema)).toEqual([
+        'items must be unique',
+      ]);
+    });
+
+    test('should document uniqueness together with a non-empty constraint', () => {
+      const schema = new Schema({ minItems: 1, uniqueItems: true });
+      expect(SchemaHelpers.humanizeConstraints(schema)).toEqual([
+        'non-empty',
+        'items must be unique',
+      ]);
+    });
+
+    test('should not add a uniqueness constraint when uniqueItems is false', () => {
+      const schema = new Schema({ type: 'array', uniqueItems: false });
+      expect(SchemaHelpers.humanizeConstraints(schema)).toEqual([]);
+    });
+
     test('should handle min properties', () => {
       const schema = new Schema({ minProperties: 2 });
       const result = SchemaHelpers.humanizeConstraints(schema);

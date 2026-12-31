@@ -168,13 +168,24 @@ export class SchemaHelpers {
 
     // related to array
     const hasUniqueItems = schema.uniqueItems();
+    const minItems = schema.minItems();
+    const maxItems = schema.maxItems();
     const arrayRange = this.humanizeRangeConstraint(
       hasUniqueItems ? 'unique items' : 'items',
-      schema.minItems(),
-      schema.maxItems(),
+      minItems,
+      maxItems,
     );
     if (arrayRange !== undefined) {
       constraints.push(arrayRange);
+    }
+    // Without a maximum, an absent minimum or minimum of one renders
+    // no range or "non-empty", neither of which communicates uniqueness.
+    if (
+      hasUniqueItems &&
+      maxItems === undefined &&
+      (minItems === undefined || minItems === 1)
+    ) {
+      constraints.push('items must be unique');
     }
 
     // related to object
