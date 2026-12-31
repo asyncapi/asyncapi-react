@@ -69,6 +69,13 @@ export function schemaConstraints(schema: SchemaInterface): string[] {
   if (schema.additionalProperties() === false) {
     constraints.push('no additional properties');
   }
+  // The parser's contains() accessor only exposes object subschemas.
+  const contains = schema.json<{ contains?: unknown }>().contains;
+  if (contains === true) {
+    constraints.push('contains: at least one array item is required');
+  } else if (contains === false) {
+    constraints.push('contains: no array can satisfy this constraint');
+  }
   if (schema.deprecated()) {
     constraints.push('deprecated');
   }
@@ -92,6 +99,7 @@ interface Child {
   key: string;
   schema: SchemaInterface;
   required: boolean;
+  constraint?: string;
 }
 
 /**
@@ -149,6 +157,16 @@ function childrenOf(
     });
   } else if (items !== undefined) {
     children.push({ key: '[]', schema: items, required: false });
+  }
+
+  const contains = schema.contains();
+  if (contains) {
+    children.push({
+      key: '[contains]',
+      schema: contains,
+      required: false,
+      constraint: 'at least one array item must match this schema',
+    });
   }
 
   (schema.oneOf() ?? []).forEach((variant, idx) => {
@@ -255,6 +273,7 @@ export function schemaToRows(
         required: child.required,
         description: child.schema.description(),
         constraints: [
+          ...(child.constraint ? [child.constraint] : []),
           ...schemaConstraints(child.schema),
           ...allOfConstraints(child.schema),
         ],
