@@ -247,7 +247,7 @@ export class SchemaHelpers {
       obj[parameter.id()] = { ...(parameterSchema?.json() ?? {}) };
       obj[parameter.id()].description = parameter.hasDescription()
         ? parameter.description()
-        : undefined;
+        : parameterSchema?.description();
       obj[parameter.id()][this.extParameterLocation] = parameter.hasLocation()
         ? parameter.location()
         : undefined;
