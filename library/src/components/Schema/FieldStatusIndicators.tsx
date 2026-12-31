@@ -26,12 +26,13 @@ export const FieldStatusIndicator = ({
         isDeprecated ||
         isWriteOnly ||
         isReadOnly ||
-        isPattern) && (
+        isPattern ||
+        !!dependentRequired?.length) && (
         <div className="flex items-center space-x-2">
           {isRequired && (
             <span className="text-red-600 text-xs rounded">required</span>
           )}
-          {dependentRequired && (
+          {!!dependentRequired?.length && (
             <>
               <div className="text-gray-500 text-xs">
                 required when defined:

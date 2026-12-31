@@ -27,6 +27,38 @@ describe('Schema component', () => {
 
     render(<Schema schema={schemaModel} />);
   });
+  test('shows conditional requirements for otherwise optional fields', () => {
+    const schemaModel = new SchemaModel({
+      type: 'object',
+      properties: {
+        creditCard: { type: 'string' },
+        billingAddress: { type: 'string' },
+        email: { type: 'string' },
+      },
+      dependencies: { creditCard: ['billingAddress'] },
+    });
+
+    render(<Schema schema={schemaModel} />);
+    expandAll();
+
+    const indicator = screen.getByText('required when defined:');
+    expect(indicator.parentElement?.textContent).toContain('creditCard');
+    expect(screen.queryByText('required', { exact: true })).toBeNull();
+  });
+
+  test('does not show an empty conditional requirement', () => {
+    render(
+      <Schema
+        schema={new SchemaModel({ type: 'string' })}
+        required
+        dependentRequired={[]}
+      />,
+    );
+
+    expect(screen.getByText('required', { exact: true })).not.toBeNull();
+    expect(screen.queryByText('required when defined:')).toBeNull();
+  });
+
   test('should work with circular references in schema', () => {
     const schema = {
       type: 'object',
