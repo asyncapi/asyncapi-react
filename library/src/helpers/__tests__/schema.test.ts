@@ -551,6 +551,35 @@ describe('SchemaHelpers', () => {
       expect(result?.json()).toEqual(schema.json());
     });
 
+    test('preserves schema descriptions unless the parameter has its own', () => {
+      const schemaDescription = 'Identifier defined in the schema';
+      const parameterDescription = 'Identifier defined by the parameter';
+      const parameters = createParameter({
+        schemaOnly: {
+          schema: { type: 'string', description: schemaDescription },
+        },
+        both: {
+          description: parameterDescription,
+          schema: { type: 'string', description: schemaDescription },
+        },
+        parameterOnly: {
+          description: parameterDescription,
+          schema: { type: 'string' },
+        },
+        neither: { schema: { type: 'string' } },
+      });
+
+      const properties =
+        SchemaHelpers.parametersToSchema(parameters)?.properties();
+
+      expect(properties?.schemaOnly.description()).toBe(schemaDescription);
+      expect(properties?.both.description()).toBe(parameterDescription);
+      expect(properties?.parameterOnly.description()).toBe(
+        parameterDescription,
+      );
+      expect(properties?.neither.description()).toBeUndefined();
+    });
+
     test('should handle empty schema of parameter', () => {
       const parameters = createParameter({
         foo: {
