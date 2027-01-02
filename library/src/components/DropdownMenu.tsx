@@ -45,6 +45,7 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
+  const initialFocusRef = useRef<'first' | 'last'>('first');
   const menuId = useId();
 
   const items = sections.flat();
@@ -65,10 +66,11 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
     }
   };
 
-  // Focus the first item when the menu opens.
+  // Focus the first or last item when the menu opens.
   useEffect(() => {
     if (open) {
-      focusItem(0);
+      focusItem(initialFocusRef.current === 'last' ? items.length - 1 : 0);
+      initialFocusRef.current = 'first';
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -97,6 +99,7 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
   const onTriggerKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
+      initialFocusRef.current = event.key === 'ArrowUp' ? 'last' : 'first';
       setOpen(true);
     }
   };
@@ -117,7 +120,7 @@ export const DropdownMenu: React.FunctionComponent<Props> = ({
         break;
       case 'ArrowUp':
         event.preventDefault();
-        focusItem(current - 1);
+        focusItem(current === -1 ? items.length - 1 : current - 1);
         break;
       case 'Home':
         event.preventDefault();

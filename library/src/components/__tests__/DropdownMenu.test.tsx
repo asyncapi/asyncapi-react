@@ -96,6 +96,28 @@ describe('DropdownMenu', () => {
     const { trigger } = renderMenu();
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     expect(screen.getByRole('menu')).toBeDefined();
+    expect(document.activeElement).toBe(
+      screen.getByRole('menuitem', { name: 'First' }),
+    );
+  });
+
+  test('focuses the last item when opened with ArrowUp', () => {
+    const { trigger } = renderMenu();
+    fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+    expect(screen.getByRole('menu')).toBeDefined();
+    expect(document.activeElement).toBe(
+      screen.getByRole('menuitem', { name: 'Last' }),
+    );
+  });
+
+  test('focuses the last item on ArrowUp when no menu item is focused', () => {
+    const { trigger } = renderMenu();
+    fireEvent.click(trigger);
+    (document.activeElement as HTMLElement)?.blur();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(
+      screen.getByRole('menuitem', { name: 'Last' }),
+    );
   });
 
   test('closes on Escape and gives focus back to the trigger', () => {
